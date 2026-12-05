@@ -40,7 +40,7 @@ const OH = {
     HoiThoai: ['id', 'loai', 'ten', 'thanh_vien', 'tao_boi', 'tao_luc', 'thu_muc_id'],
     TinNhan: ['id', 'hoi_thoai', 'nguoi_gui', 'noi_dung', 'loai', 'tep_id', 'luc'],
     Viec: ['id', 'tieu_de', 'nguoi_giao', 'nguoi_nhan', 'hoi_thoai', 'tin_id', 'han', 'uu_tien', 'cot', 'tao_luc', 'xong_luc', 'sua_luc', 'nac', 'tep_chot', 'theo_doi', 'nguoi_chot', 'nhan', 'theo_nhan'],
-    Tep: ['id', 'hoi_thoai', 'ten', 'mime', 'kich_thuoc', 'drive_id', 'nguoi_gui', 'luc', 'link', 'viec_id', 'ghi_chu'],
+    Tep: ['id', 'hoi_thoai', 'ten', 'mime', 'kich_thuoc', 'drive_id', 'nguoi_gui', 'luc', 'link', 'viec_id', 'ghi_chu', 'lan', 'dot'],
     DaDoc: ['ten_dn', 'hoi_thoai', 'tin_id', 'an_den'],
     CaiDat: ['khoa', 'gia_tri'],
     /* thông báo trong thẻ việc: ai gửi, gửi ai, câu, giờ gửi, giờ người nhận mở thẻ việc */
@@ -48,7 +48,7 @@ const OH = {
     /* vòng 11: liên kết tự thêm ở tab Liên kết; chung = '1' thì mọi người thấy */
     LienKet: ['id', 'ai', 'tieu_de', 'duong_dan', 'ghi_chu', 'bieu_tuong', 'chung', 'tao_luc', 'sua_luc']
   },
-  SO: { het_han: 1, tao_luc: 1, dang_nhap_cuoi: 1, hoat_dong: 1, luc: 1, xong_luc: 1, sua_luc: 1, id: 1, tin_id: 1, han: 1, kich_thuoc: 1, an_den: 1, viec_id: 1, nac: 1, tep_chot: 1, xem_luc: 1 },
+  SO: { het_han: 1, tao_luc: 1, dang_nhap_cuoi: 1, hoat_dong: 1, luc: 1, xong_luc: 1, sua_luc: 1, id: 1, tin_id: 1, han: 1, kich_thuoc: 1, an_den: 1, viec_id: 1, nac: 1, tep_chot: 1, xem_luc: 1, lan: 1 },
   UU_TIEN: ['hi', 'imp', 'mid', 'lo'],
   COT_VIEC: ['todo', 'doing', 'done'],
   AVATAR: ['none', 'bow', 'hat', 'bunny', 'bee', 'scarf'],
@@ -912,6 +912,8 @@ function chotDuoc_(v, me) { return me.vai_tro === 'quan_tri' || v.nguoi_giao ===
 /* người xét sản phẩm (người giao hoặc quản trị, không phải người làm) */
 function nguoiXet_(v, me) { return me.ten_dn !== v.nguoi_nhan && chotDuoc_(v, me); }
 function spCua_(vid) { return bang_('Tep').rows.filter(function (r) { return r.viec_id === Number(vid); }).sort(function (a, b) { return a.luc - b.luc || a.id - b.id; }); }
+/* số lần nộp của từng tệp (vòng 13): tệp có cột lan thì theo đó (cả lượt nộp chung một lần); tệp cũ chưa có thì mỗi tệp một lần, đếm nối tiếp */
+function lanCua_(vid) { const m = {}; let c = 0; spCua_(vid).forEach(function (r) { const l = Number(r.lan) || 0; if (l) { m[r.id] = l; if (l > c) c = l; } else { c++; m[r.id] = c; } }); m._max = c; return m; }
 function viec_(id) { const v = bang_('Viec').rows.filter(function (r) { return r.id === Number(id); })[0]; if (!v) loi_('Không thấy việc này.'); return v; }
 /* khung chat của việc; việc chưa ghi khung chat thì ghi vào */
 function khungViec_(v, me) {
@@ -1031,7 +1033,7 @@ API_.chotTep = function (d, me) {
     const V = bang_('Viec'); v = V.rows.filter(function (r) { return r.id === t.viec_id; })[0];
     if (!v) loi_('Không thấy việc này.');
     if (!chotDuoc_(v, me)) loi_('Chỉ người giao việc hoặc quản trị phê duyệt được. Bạn bấm “Báo đã xong” để người giao duyệt nha.');
-    lan = spCua_(v.id).map(function (r) { return r.id; }).indexOf(t.id) + 1;
+    lan = lanCua_(v.id)[t.id] || 0;
     damBaoCot_('Viec', 'nguoi_chot');
     v.tep_chot = t.id; v.cot = 'done'; v.xong_luc = Date.now(); v.nac = 4; v.sua_luc = Date.now(); v.nguoi_chot = me.ten_dn;
     ghiDong_(V, v);
@@ -1053,7 +1055,7 @@ API_.duyetTep = function (d, me) {
     if (!v) loi_('Không thấy việc này.');
     if (!chotDuoc_(v, me)) loi_('Chỉ người giao việc hoặc quản trị duyệt được. Bạn bấm “Báo đã xong” để người giao duyệt nha.');
     damBaoCot_('Viec', 'tep_chot'); damBaoCot_('Viec', 'nguoi_chot');
-    lan = spCua_(v.id).map(function (r) { return r.id; }).indexOf(t.id) + 1;
+    lan = lanCua_(v.id)[t.id] || 0;
     bo = v.tep_chot === t.id;
     if (bo) { if (v.cot === 'done') loi_('Việc đã Xong thì bạn duyệt bản khác, hoặc Mở lại việc trước khi bỏ duyệt nha.'); v.tep_chot = ''; v.nguoi_chot = ''; }
     else { v.tep_chot = t.id; v.nguoi_chot = me.ten_dn; }
@@ -1238,7 +1240,7 @@ API_.batDauGuiTep = function (d, me) {
   const hd = r.getHeaders(), url = hd.Location || hd.location;
   if (!url) loi_('Drive không trả đường gửi tệp.');
   const ma = Utilities.getUuid();
-  CacheService.getScriptCache().put('tl:' + ma, JSON.stringify({ url: url, h: h ? h.id : '', ten: ten, mime: mime, co: co, ai: me.ten_dn, v: viec ? viec.id : '', gc: String(d.ghi_chu || '').trim().slice(0, 300), xong: !!d.xong }), 21600);
+  CacheService.getScriptCache().put('tl:' + ma, JSON.stringify({ url: url, h: h ? h.id : '', ten: ten, mime: mime, co: co, ai: me.ten_dn, v: viec ? viec.id : '', gc: String(d.ghi_chu || '').trim().slice(0, 300), xong: !!d.xong, dot: String(d.dot || '').slice(0, 40), n: Math.max(1, Math.min(50, Number(d.so_tep) || 1)) }), 21600);
   return { ma: ma, phan: OH.PHAN };
 };
 API_.guiPhanTep = function (d, me) {
@@ -1268,17 +1270,21 @@ function xongTep_(s, driveId, link, me) {
   if (s.co >= OH.TEP_LINK) {
     try { DriveApp.getFileById(driveId).setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW); } catch (e) {}
   } else link = '';
+  let lan = 0, dau = true;
   khoa_(function () {
-    if (s.v) { damBaoCot_('Tep', 'viec_id'); damBaoCot_('Tep', 'ghi_chu'); }
-    tep = { id: soMoi_('tep'), hoi_thoai: s.h, ten: s.ten, mime: s.mime, kich_thuoc: s.co, drive_id: driveId, nguoi_gui: me.ten_dn, luc: Date.now(), link: link || '', viec_id: s.v || '', ghi_chu: s.gc || '' };
+    if (s.v) {
+      damBaoCot_('Tep', 'viec_id'); damBaoCot_('Tep', 'ghi_chu'); damBaoCot_('Tep', 'lan'); damBaoCot_('Tep', 'dot');
+      const m = lanCua_(s.v), cung = s.dot ? spCua_(s.v).filter(function (r) { return r.dot === s.dot; })[0] : null;
+      if (cung) { lan = m[cung.id]; dau = false; } else lan = m._max + 1;
+    }
+    tep = { id: soMoi_('tep'), hoi_thoai: s.h, ten: s.ten, mime: s.mime, kich_thuoc: s.co, drive_id: driveId, nguoi_gui: me.ten_dn, luc: Date.now(), link: link || '', viec_id: s.v || '', ghi_chu: s.gc || '', lan: lan || '', dot: s.v ? (s.dot || '') : '' };
     them_('Tep', tep);
   });
   const tin = s.h ? themTin_(s.h, me.ten_dn, s.ten, 'tep', tep.id) : null;
   const kq = { xong: true, tin: tin, tep: tepCongKhai_(tep) };
   if (s.v) {
-    let v, lan = 0, chuyen = false;
+    let v, chuyen = false;
     khoa_(function () {
-      lan = bang_('Tep').rows.filter(function (r) { return r.viec_id === s.v; }).length;
       const V = bang_('Viec'); v = V.rows.filter(function (r) { return r.id === s.v; })[0];
       if (v) {
         damBaoCot_('Viec', 'nac');
@@ -1287,7 +1293,7 @@ function xongTep_(s, driveId, link, me) {
         v.sua_luc = Date.now(); ghiDong_(V, v);
       }
     });
-    if (v && s.h) kq.he_thong = tinHeThong_(s.h, me.ten_dn, ten_(me) + ' nộp sản phẩm lần ' + lan + ' cho việc: ' + v.tieu_de + (s.gc ? ' · ' + s.gc : '') + (chuyen ? ' · việc sang Đang làm' : ''), v.id);
+    if (v && s.h && dau) kq.he_thong = tinHeThong_(s.h, me.ten_dn, ten_(me) + ' nộp sản phẩm lần ' + lan + (s.n > 1 ? ', gồm ' + s.n + ' tệp,' : '') + ' cho việc: ' + v.tieu_de + (s.gc ? ' · ' + s.gc : '') + (chuyen ? ' · việc sang Đang làm' : ''), v.id);
     kq.lan = lan; kq.viec = v || null;
     danhDau_('v_viec');
   }
@@ -1449,7 +1455,7 @@ function hetHanDk_(u) { return u.trang_thai === 'cho_duyet' && Date.now() - Numb
 function dungLaiDuoc_(u) { return u.trang_thai === 'tu_choi' || hetHanDk_(u); }
 function chanPhuQt_(u, me) { if (me.vai_tro !== 'quan_tri' && u.vai_tro === 'quan_tri') loi_('Phụ quản trị không làm được việc này với tài khoản quản trị.'); }
 function congKhai_(u) { return { ten_dn: u.ten_dn, ho_ten: u.ho_ten, vai_tro: u.vai_tro, avatar: u.avatar || 'none', khoa: u.trang_thai !== 'dang_dung', da_xoa: u.trang_thai === 'da_xoa' }; }
-function tepCongKhai_(t) { return { id: t.id, viec_id: t.viec_id || '', ghi_chu: t.ghi_chu || '', ten: t.ten, mime: t.mime, kich_thuoc: t.kich_thuoc, nguoi_gui: t.nguoi_gui, luc: t.luc, link: t.kich_thuoc >= OH.TEP_LINK ? (t.link || ('https://drive.google.com/file/d/' + t.drive_id + '/view')) : '' }; }
+function tepCongKhai_(t) { return { id: t.id, viec_id: t.viec_id || '', ghi_chu: t.ghi_chu || '', lan: Number(t.lan) || '', ten: t.ten, mime: t.mime, kich_thuoc: t.kich_thuoc, nguoi_gui: t.nguoi_gui, luc: t.luc, link: t.kich_thuoc >= OH.TEP_LINK ? (t.link || ('https://drive.google.com/file/d/' + t.drive_id + '/view')) : '' }; }
 function xacThuc_(token) {
   if (!token) return null;
   const b = bam_('', String(token)), c = CacheService.getScriptCache(), k = 'p:' + b.slice(0, 40);
