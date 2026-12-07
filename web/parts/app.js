@@ -3517,15 +3517,28 @@ function index(raw){
   for(let c=3;c<24;c++){const n=nm(h2[c]);if(!n)continue;const o=by[k(n)]||(by[k(n)]={xa:n});o.chi=c}
   const h3=raw.cd[1];
   for(let c=3;c<24;c++){const n=nm(h3[c]);if(!n)continue;const o=by[k(n)]||(by[k(n)]={xa:n});o.cd=c}
+  if(raw.tp21){const h4=raw.tp21[1];for(let c=5;c<h4.length;c+=2){const n=nm(h4[c]);if(!n||!by[k(n)])continue;by[k(n)].tp=c}}
   return by;
 }
 function title(t,xa){t.title=t.title.slice();t.title[1]=t.title[1].replace(/NĂM\s+\d{4}/,'NĂM '+NAM);t.title[2]=String(xa).toUpperCase();return t}
 /* PL V (H duyệt 16:35 07/12): đúng dòng 5-66 sheet DT THU 2027, giữ cả dòng "Trong đó: điều tiết NS Trung ương", phí chia TW/Tỉnh/Xã, khoáng sản TW/ĐP */
-function thuOf(raw,c,xa){
+/* 21 xã: số lấy từ trang "Phụ lục DT THU 2027 (21 xã)" (H 18:05 07/12: trang này là chuẩn, đã chỉnh ±1 khớp Mẫu 30).
+   Hai trang cùng thứ tự dòng nếu bỏ các dòng "Trong đó"; dòng "Trong đó: điều tiết NSTW" tính lại = NSNN − NSĐP của dòng ngay trên. */
+function tp21Over(rows,g,c){
+  const src=[];for(let i=4;i<Math.min(66,g.length);i++){const x=g[i],n=String(x[1]||'').trim();if(!n&&!String(x[0]||'').trim())break; /* dưới dòng "Thu hồi vốn" là phần cộng kiểm */ if(/^Trong đó/i.test(n))continue;src.push(x)}
+  const dst=rows.filter(r=>!/^Trong đó/i.test(r.name));
+  if(src.length!==dst.length)return false;
+  for(let i=0;i<dst.length;i++){const a=String(src[i][1]).replace(/\s+/g,' ').trim().slice(0,8).toLowerCase(),b=dst[i].name.slice(0,8).toLowerCase();if(a!==b&&!/^(- xã|- tỉnh|bao gồm)/.test(b))return false}
+  dst.forEach((r,i)=>{r.v=[num(src[i][c]),num(src[i][c+1])]});
+  rows.forEach((r,i)=>{if(/^Trong đó/i.test(r.name)&&i>0){const p=rows[i-1].v;r.v=[p[0]==null&&p[1]==null?r.v[0]:(p[0]||0)-(p[1]||0),r.v[1]]}});
+  return true;
+}
+function thuOf(raw,c,xa,tp){
   const sk=window.TC_DT_SKEL.thu,rows=[];
   for(let i=4;i<Math.min(66,raw.thu.length);i++){const x=raw.thu[i],stt=String(x[0]||'').trim(),name=String(x[1]||'').trim();
     if(!stt&&!name)continue;
     rows.push({stt,name,v:[num(x[c]),num(x[c+1])],b:isB(stt,name)||/^\d+$/.test(stt),i:/^Trong đó|^\d+\.\d+$/.test(name)||/^\d+\.\d+$/.test(stt),inp:true})}
+  if(tp!=null&&raw.tp21)tp21Over(rows,raw.tp21,tp);
   return title({kind:'thu',title:sk.title.slice(),heads:sk.heads.slice(),rows},xa);
 }
 /* VI, VII: dòng lấy theo sheet (đủ 3 dòng con XSKT, dòng Kinh phí thực hiện chính sách), bỏ dòng trống và chú thích CCTL 2026 */
@@ -3539,7 +3552,7 @@ function fromSheet(raw,kind,c,xa,r0,r1){
 }
 function tablesOf(o){
   const raw=R.raw;if(!raw||!o)return null;const t={};
-  if(o.thu!=null)t.thu=thuOf(raw,o.thu,o.xa);
+  if(o.thu!=null)t.thu=thuOf(raw,o.thu,o.xa,o.tp);
   if(o.chi!=null)t.chi=fromSheet(raw,'chi',o.chi,o.xa,4,47);
   if(o.cd!=null)t.cd=fromSheet(raw,'cd',o.cd,o.xa,4,49);
   return t;
