@@ -582,9 +582,9 @@ E.deriveDt=function(tables){
     if(C){
       const first=(re,stt,from)=>{const r=rows.slice(from||0).find(r=>re.test(norm(r[1]))&&(!stt||norm(r[0])===stt));return r?parseVN(r[2]):0};
       const b1dt=first(/^Chi (đầu tư phát triển|ĐTPT)/i),b1tx=first(/^Chi thường xuyên/i);
-      const nt=rows.findIndex(r=>/^NGUỒN NS TỈNH/i.test(norm(r[1])));
-      let b2dt=first(/^Chi ĐTPT$/i,'*'),b2sn=first(/^Chi (SN|thường xuyên)$/i,'**');
-      if(!b2dt&&nt>=0)b2dt=first(/^Chi ĐTPT$/i,null,nt);
+      const nt=rows.findIndex(r=>/^NGUỒN (NS|NGÂN SÁCH) TỈNH/i.test(norm(r[1]))),DT=/^Chi (ĐTPT|đầu tư phát triển)$/i; /* 2027: sheet ghi "NGUỒN NGÂN SÁCH TỈNH", "Chi đầu tư phát triển" */
+      let b2dt=first(DT,'*'),b2sn=first(/^Chi (SN|thường xuyên)$/i,'**');
+      if(!b2dt&&nt>=0)b2dt=first(DT,null,nt);
       const cur={tong:parseVN(C[2]),dtpt:b1dt+b2dt,tx:b1tx+b2sn,parts:{b1dt,b2dt,b1tx,b2sn}};
       if(!out.chi.tong||b2dt)out.chi=cur;
     }
