@@ -3503,8 +3503,6 @@ async function autoAdmin(){
    Chỉ đọc: sửa số trên sheet rồi bấm Làm mới. Kho Dự toán đầu năm năm 2027 ưu tiên số sheet. */
 (function(){
 const NAM=2027,LS='tc27sheet';
-/* dòng sheet DT THU 2027 (đánh số từ 1) cho từng dòng của khung phụ lục V; dòng "Trong đó: điều tiết NSTW" không đưa vào như mẫu 2026 */
-const THU_ROW=[5,6,7,8,9,14,15,17,19,21,22,30,31,33,35,37,38,40,41,42,46,47,48,50,52,53,54,57,60,61,62,63];
 const R={raw:null,at:0,err:'',run:null,by:null};
 try{const s=localStorage.getItem(LS);if(s)R.raw=JSON.parse(s)}catch(e){}
 const nm=s=>String(s||'').replace(/^\s*\d+\.\s*/,'').replace(/\s+/g,' ').trim();
@@ -3522,10 +3520,13 @@ function index(raw){
   return by;
 }
 function title(t,xa){t.title=t.title.slice();t.title[1]=t.title[1].replace(/NĂM\s+\d{4}/,'NĂM '+NAM);t.title[2]=String(xa).toUpperCase();return t}
+/* PL V (H duyệt 16:35 07/12): đúng dòng 5-66 sheet DT THU 2027, giữ cả dòng "Trong đó: điều tiết NS Trung ương", phí chia TW/Tỉnh/Xã, khoáng sản TW/ĐP */
 function thuOf(raw,c,xa){
-  const sk=JSON.parse(JSON.stringify(window.TC_DT_SKEL.thu));
-  sk.rows.forEach((r,i)=>{const row=raw.thu[THU_ROW[i]-1]||[];r.v=[num(row[c]),num(row[c+1])]});
-  return title(sk,xa);
+  const sk=window.TC_DT_SKEL.thu,rows=[];
+  for(let i=4;i<Math.min(66,raw.thu.length);i++){const x=raw.thu[i],stt=String(x[0]||'').trim(),name=String(x[1]||'').trim();
+    if(!stt&&!name)continue;
+    rows.push({stt,name,v:[num(x[c]),num(x[c+1])],b:isB(stt,name)||/^\d+$/.test(stt),i:/^Trong đó|^\d+\.\d+$/.test(name)||/^\d+\.\d+$/.test(stt),inp:true})}
+  return title({kind:'thu',title:sk.title.slice(),heads:sk.heads.slice(),rows},xa);
 }
 /* VI, VII: dòng lấy theo sheet (đủ 3 dòng con XSKT, dòng Kinh phí thực hiện chính sách), bỏ dòng trống và chú thích CCTL 2026 */
 function fromSheet(raw,kind,c,xa,r0,r1){
@@ -3557,7 +3558,7 @@ TC.dt27={
   /* kiểm tra: dòng TỔNG THU NSĐP phụ lục V = dòng 74 sheet; tổng chi VI = tổng chi VII; tổng nguồn VII = tổng chi VII */
   check(xa){const o=by()[k(xa)],raw=R.raw,out=[];if(!o||!raw)return out;
     if(o.thu!=null){const a=num(raw.thu[4][o.thu+1]),b=num(raw.thu[73]&&raw.thu[73][o.thu+1]);if(a!=null&&b!=null&&Math.round(a)!==Math.round(b))out.push(`Tổng thu NSĐP ${a} khác dòng 74 (${b})`);
-      [63,64,65].forEach(r=>{const x=raw.thu[r]||[];if((num(x[o.thu])||0)!==0||(num(x[o.thu+1])||0)!==0)out.push(`Dòng ${r+1} sheet (${nm(x[1])}) khác 0 nhưng mẫu phụ lục V không có dòng này`)})}
+}
     if(o.chi!=null&&o.cd!=null){const c6=num(raw.chi[3][o.chi]),c7=num(raw.cd[20][o.cd]),n7=num(raw.cd[3][o.cd]);
       if(c6!=null&&c7!=null&&Math.round(c6)!==Math.round(c7))out.push(`Tổng chi VI (${c6}) khác tổng chi VII (${c7})`);
       if(n7!=null&&c7!=null&&Math.round(n7)!==Math.round(c7))out.push(`Tổng nguồn VII (${n7}) khác tổng chi VII (${c7})`)}

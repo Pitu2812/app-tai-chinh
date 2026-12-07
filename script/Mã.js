@@ -802,7 +802,9 @@ function dt27Tab_(ss, d) {
   if (!sh) { var all = ss.getSheets(); for (var i = 0; i < all.length; i++) if (all[i].getSheetId() === d.gid) { sh = all[i]; break; } }
   if (!sh) throw new Error('Không thấy tab "' + d.ten + '" trong sheet Dự toán 2027.');
   var rg = sh.getRange(1, 1, d.rows, d.cols), v = rg.getValues(), t = sh.getRange(1, 1, d.rows, 3).getDisplayValues();
-  for (var i = 0; i < v.length; i++) for (var j = 0; j < 3; j++) v[i][j] = t[i][j];   // STT, tên dòng: lấy chữ hiện trên sheet (1.1 không thành ngày)
+  var tz = sh.getParent().getSpreadsheetTimeZone();
+  for (var i = 0; i < v.length; i++) for (var j = 0; j < 3; j++)   // STT, tên dòng: lấy chữ hiện trên sheet; ô STT bị lưu thành ngày (1.1, 2.1) thì đổi lại "ngày.tháng"
+    v[i][j] = v[i][j] instanceof Date ? Utilities.formatDate(v[i][j], tz, 'd.M') : t[i][j];
   for (var c = 3; c < d.cols; c++) v[1][c] = String(v[1][c] || '');   // dòng 2 là tên xã
   return v;
 }
