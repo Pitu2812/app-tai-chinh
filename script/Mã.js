@@ -646,7 +646,7 @@ var ROUTES = {
   login: login_, me: me_, logout: logout_, ticket: guard_(ticket_),
   users: guard_(usersList_), uAdd: guard_(userAdd_), uSet: guard_(userSet_), uDel: guard_(userDel_), uPass: guard_(userPass_), chpass: guard_(chPass_),
   stat: guard_(stat_), fList: guard_(fList_), fPut: guard_(fPut_), fGet: guard_(fGet_), fDel: guard_(fDel_),
-  pull: guard_(pull_), push: guard_(push_), log: guard_(logAdd_), logClear: guard_(logClear_), bump: guard_(bump_), autoSet: guard_(autoSet_), pcGoi: guard_(pcGoi_), pcTheo: guard_(pcTheo_)
+  pull: guard_(pull_), push: guard_(push_), log: guard_(logAdd_), logClear: guard_(logClear_), bump: guard_(bump_), autoSet: guard_(autoSet_), pcGoi: guard_(pcGoi_), pcTheo: guard_(pcTheo_), dt27: guard_(dt27_)
 };
 function guard_(fn) {
   return function (q) {
@@ -786,4 +786,58 @@ function ohLogin_(ve) {
 function ohOrAuto_(html, ve) {
   var t = ve ? ohLogin_(ve) : '';
   return t ? '<script>try{localStorage.setItem("tc_tok","' + t + '")}catch(e){}<\/script>' + html : autoLogin_(html);
+}
+
+/* ===================== dt27: đọc Google Sheet "Dự toán thu chi năm 2027" (H duyệt 16:17 07/12/2026) =====================
+   Thay tệp so-lieu-gui-KK01-2027.json. Chỉ đọc, không ghi vào sheet. Nhớ tạm 5 phút; force=1 thì đọc lại ngay.
+   PL V: tab "DT THU 2027" (96 xã, 2 cột mỗi xã NSNN/NSĐP từ cột F). PL VI: "DT CHI 2027 (21 xã)". PL VII: "CÂN ĐỐI (21 xã)". */
+var DT27 = {
+  ID: '1O4rT261yapvvvBW57dFWbJbiXX0QSpBs_Y0t-Z4lTRc',
+  THU: { ten: 'DT THU 2027', gid: 2027501, rows: 74, cols: 197 },
+  CHI: { ten: 'DT CHI 2027 (21 xã)', gid: 2027603, rows: 49, cols: 24 },
+  CD: { ten: 'CÂN ĐỐI (21 xã)', gid: 2027604, rows: 49, cols: 24 }
+};
+function dt27Tab_(ss, d) {
+  var sh = ss.getSheetByName(d.ten);
+  if (!sh) { var all = ss.getSheets(); for (var i = 0; i < all.length; i++) if (all[i].getSheetId() === d.gid) { sh = all[i]; break; } }
+  if (!sh) throw new Error('Không thấy tab "' + d.ten + '" trong sheet Dự toán 2027.');
+  return sh.getRange(1, 1, d.rows, d.cols).getValues();
+}
+function dt27Num_(v) { return typeof v === 'number' ? v : (v === '' || v === null ? null : (isFinite(+v) ? +v : null)); }
+function dt27Check_(thu, chi, cd) {
+  var loi = [], xa = [];
+  for (var c = 5; c < 197; c += 2) { var n = String(thu[1][c] || '').trim(); if (n) xa.push(n); }
+  if (xa.length !== 96) loi.push('Tab DT THU 2027 có ' + xa.length + ' xã, phường (cần 96).');
+  for (var c2 = 5; c2 < 197; c2 += 2) {
+    var a = dt27Num_(thu[4][c2 + 1]), b = dt27Num_(thu[73][c2 + 1]);
+    if (a !== null && b !== null && Math.round(a) !== Math.round(b)) { loi.push('Cột ' + (c2 + 2) + ': dòng 5 (' + a + ') khác dòng 74 (' + b + ').'); if (loi.length > 10) break; }
+  }
+  var x21 = chi[1].slice(3, 24).map(function (v) { return String(v || '').trim(); });
+  if (x21.filter(String).length !== 21) loi.push('Tab DT CHI có ' + x21.filter(String).length + ' xã (cần 21).');
+  var y21 = cd[1].slice(3, 24).map(function (v) { return String(v || '').trim(); });
+  if (y21.join('|') !== x21.join('|')) loi.push('Tên xã ở tab CÂN ĐỐI không khớp tab DT CHI.');
+  return { loi: loi, xa: xa, x21: x21 };
+}
+function dt27_(q) {
+  need_(q);
+  var cache = CacheService.getScriptCache(), key = 'dt27v1';
+  if (!q.force) {
+    var n = +(cache.get(key + ':n') || 0);
+    if (n > 0) { var parts = []; for (var i = 0; i < n; i++) { var p = cache.get(key + ':' + i); if (p === null) { parts = null; break; } parts.push(p); } if (parts) { var o = JSON.parse(parts.join('')); o.tuCache = true; return o; } }
+  }
+  var ss;
+  try { ss = SpreadsheetApp.openById(DT27.ID); } catch (e) { return { ok: false, msg: 'Không mở được sheet Dự toán 2027: ' + e.message }; }
+  var thu = dt27Tab_(ss, DT27.THU), chi = dt27Tab_(ss, DT27.CHI), cd = dt27Tab_(ss, DT27.CD);
+  var k = dt27Check_(thu, chi, cd);
+  var cut = function (g, r0, c0) { return g.map(function (r) { return r.map(function (v, j) { return j < c0 ? (v instanceof Date ? '' : v) : dt27Num_(v); }); }).slice(r0); };
+  var out = { ok: !k.loi.length, loi: k.loi, at: Date.now(), xa: k.xa, x21: k.x21,
+    thu: cut(thu, 0, 3), chi: cut(chi, 0, 3), cd: cut(cd, 0, 3),
+    url: 'https://docs.google.com/spreadsheets/d/' + DT27.ID + '/edit' };
+  if (out.ok) {
+    var js = JSON.stringify(out), parts2 = [];
+    for (var p2 = 0; p2 < js.length; p2 += 30000) parts2.push(js.slice(p2, p2 + 30000));
+    var m = {}; parts2.forEach(function (x, i) { m[key + ':' + i] = x; }); m[key + ':n'] = String(parts2.length);
+    try { cache.putAll(m, 300); } catch (e) {}
+  } else out.msg = 'Sheet Dự toán 2027 sai bố cục: ' + k.loi.join(' ');
+  return out;
 }
