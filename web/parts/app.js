@@ -1475,7 +1475,7 @@ function flowView(el){
   if(td&&S.itab!=='chi'){tdPickEl=el;tdPickBox(el)}
   if(S.mode==='open'){chk(el,'thu',['Đang dùng số liệu đã lưu cùng báo cáo. Chọn tệp mới nếu muốn thay.']);chk(el,'chi',['Đang dùng số liệu đã lưu cùng báo cáo. Chọn tệp mới nếu muốn thay.'])}
   if(S.bieu){const b=$('#fb-bieu',el);b.classList.add('ok');$('.nm',b).textContent='Đã nạp biểu '+S.bieu.n+' xã, phường';$('#cmpbox',el).hidden=false;$('#bd',el).textContent=S.bieu.ngay||'?'}
-  renderWarn1(el);renderPc(el);pcTheo(el);
+  renderWarn1(el);renderPc(el);pcTheo(el);if(TC.dt27)TC.dt27.load();
   $('#b-kho',el).onclick=()=>{const k=$('#kho',el),on=k.hidden;k.hidden=!on;$('#b-kho',el).setAttribute('aria-expanded',on);$('#b-kho',el).textContent='Lấy số liệu đã lưu trong kho '+(on?'▴':'▾');if(on)khoPanel(el)};
   if(genUnits().length)showOut(el,1)
 }
@@ -3156,11 +3156,14 @@ const hasNum=tables=>Object.values(tables||{}).some(t=>t.rows.some(r=>r.v.some(x
 const DT=TC.dt={
   key,xaTitle,skeleton,
   /* tìm đúng khóa trước; không có thì dò cả kho theo tên đã chuẩn hóa (khác dấu hòa/hoà, chữ hoa thường, khoảng trắng) cùng năm */
-  get:(xa,nam)=>{const s=TC.store.get(key(xa,nam),null);if(s)return s;
+  get:(xa,nam)=>{if(+nam===2027&&TC.dt27&&TC.dt27.has()){const g=TC.dt27.get(xa);if(g)return g} /* năm 2027: số từ Google Sheet */
+    const s=TC.store.get(key(xa,nam),null);if(s)return s;
     const k=TC.normXa(nrm(xa));if(!k)return null;
     const hit=DT.list().find(x=>{const v=x.v||{},p=x.k.split(':');return String(v.nam||p[2])===String(nam)&&TC.normXa(nrm(v.xa||p[1]))===k});
     return hit?hit.v:null},
-  list(){const o=[];try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith('tc_dt:')){const kk=k.slice(3);o.push({k:kk,v:TC.store.get(kk,{})})}}}catch(e){}return o.sort((a,b)=>a.k.localeCompare(b.k,'vi'))},
+  list(){let o=[];try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith('tc_dt:')){const kk=k.slice(3);o.push({k:kk,v:TC.store.get(kk,{})})}}}catch(e){}
+    if(TC.dt27&&TC.dt27.has()){const sh=TC.dt27.list(),ks=new Set(sh.map(x=>TC.normXa(x.v.xa)));o=o.filter(x=>!(String(x.v.nam||x.k.split(':')[2])==='2027'&&ks.has(TC.normXa(nrm(x.v.xa||x.k.split(':')[1])))));o=o.concat(sh)}
+    return o.sort((a,b)=>a.k.localeCompare(b.k,'vi'))},
   /* nạp nhiều tệp phụ lục cùng lúc; mỗi tệp tự nhận xã, năm rồi lưu (tệp cùng xã, năm thì ghép thêm bảng) */
   async importFiles(files){
     const out=[];
@@ -3188,11 +3191,12 @@ function render(el){
    <div class="tdnh"><b>Kho dự toán đầu năm</b>${TC.tip(`Nạp một lần cho cả năm, báo cáo thu chi sẽ tự lấy ra theo tên xã, phường và năm, bạn không phải nạp lại. Chọn <b>nhiều tệp phụ lục V, VI, VII (xlsx, pdf)</b> của nhiều xã cùng lúc; web tự nhận xã, năm từ từng tệp. Tệp cùng xã thì ghép thêm bảng vào dự toán đã có.`)}</div>
    <div class="row"><label class="btn pri" style="cursor:pointer">Tải file dự toán (chọn nhiều tệp)<input type="file" id="d-f" accept=".xlsx,.xls,.pdf" multiple style="display:none"></label><button class="btn" id="d-new">Thêm xã nhập tay</button><span class="muted" id="d-busy"></span></div>
    <div id="d-sum" style="margin-top:8px"></div></div>
+  ${dt27Card()}
   <div class="card" style="margin-top:12px"><div class="row" style="margin-bottom:8px"><h3 style="margin:0">Dự toán đã lưu (${DT.list().length})</h3><input type="text" id="d-q" placeholder="Tìm tên xã, phường" value="${esc(S.q)}" style="max-width:260px"></div>
    ${rows.length?`<div class="tw"><table class="t dlist"><colgroup><col style="width:42px"><col style="width:128px"><col style="width:54px"><col style="width:84px"><col style="width:76px"><col style="width:76px"><col style="width:84px"><col style="width:84px"><col style="width:84px"><col style="width:76px"><col style="width:84px"><col style="width:72px"><col style="width:74px"></colgroup>
    <tr><th rowspan="2">STT</th><th rowspan="2" style="text-align:left">Đơn vị</th><th rowspan="2">Dự toán năm</th><th rowspan="2">Bảng</th><th colspan="2">Dự toán thu</th><th colspan="2">Thu bổ sung từ cấp trên</th><th colspan="3">Dự toán chi NSĐP</th><th rowspan="2">Kiểm tra</th><th rowspan="2"></th></tr>
    <tr><th>Thu NSNN</th><th>Thu NSĐP</th><th>Bổ sung cân đối</th><th>Bổ sung có mục tiêu</th><th>Tổng chi NSĐP</th><th>Chi ĐTPT</th><th>Chi TX</th></tr>
-   ${rows.map(x=>{const f=fig(x),nm=f.stt?XA[f.stt-1]:xaTitle(x.v.xa||x.k.split(':')[1]);return `<tr><td class="c">${f.stt||'–'}</td><td style="text-align:left">${esc(nm)}</td><td class="c">${esc(x.v.nam||x.k.split(':')[2])}</td><td class="c">${f.apx}</td><td class="n">${fm(f.nsnn)}</td><td class="n">${fm(f.nsdp)}</td><td class="n">${fm(f.bcd)}</td><td class="n">${fm(f.bmt)}</td><td class="n">${fm(f.chi)}</td><td class="n">${fm(f.dtpt)}</td><td class="n">${fm(f.tx)}</td><td class="c">${f.chk==null?'–':Math.abs(f.chk)<0.5?'<span class="ok-t">Khớp</span>':`<span class="bad-t">Lệch ${fmt(f.chk)}</span>`}</td><td style="text-align:right"><button class="btn sm" data-o="${esc(x.k)}">Sửa</button> <button class="btn sm" data-d="${esc(x.k)}">Xóa</button></td></tr>`}).join('')}</table></div>
+   ${rows.map(x=>{const f=fig(x),nm=f.stt?XA[f.stt-1]:xaTitle(x.v.xa||x.k.split(':')[1]);return `<tr><td class="c">${f.stt||'–'}</td><td style="text-align:left">${esc(nm)}</td><td class="c">${esc(x.v.nam||x.k.split(':')[2])}</td><td class="c">${f.apx}</td><td class="n">${fm(f.nsnn)}</td><td class="n">${fm(f.nsdp)}</td><td class="n">${fm(f.bcd)}</td><td class="n">${fm(f.bmt)}</td><td class="n">${fm(f.chi)}</td><td class="n">${fm(f.dtpt)}</td><td class="n">${fm(f.tx)}</td><td class="c">${f.chk==null?'–':Math.abs(f.chk)<0.5?'<span class="ok-t">Khớp</span>':`<span class="bad-t">Lệch ${fmt(f.chk)}</span>`}</td><td style="text-align:right">${x.v.src==='sheet'?`<button class="btn sm" data-o="${esc(x.k)}">Xem</button>`:`<button class="btn sm" data-o="${esc(x.k)}">Sửa</button> <button class="btn sm" data-d="${esc(x.k)}">Xóa</button>`}</td></tr>`}).join('')}</table></div>
    <div class="tdnh" style="margin-top:6px"><span class="muted">Đơn vị tính: triệu đồng.</span>${TC.tip('STT theo danh sách 96 xã, phường (chỉ dùng để đánh số khi báo cáo). Kiểm tra: thu NSĐP − tổng chi NSĐP + thu bổ sung cân đối + thu bổ sung có mục tiêu phải bằng 0. Bảng: CĐ (cân đối, phụ lục VII), Thu (phụ lục V), Chi (phụ lục VI).')}</div>`:'<p class="muted">Chưa có dự toán nào. Nạp tệp ở trên để bắt đầu.</p>'}
    <div class="tdnh" style="margin-top:6px"><span class="muted">Nơi lưu dự toán</span>${TC.tip('Hiện lưu trên trình duyệt của máy này. Khi chuyển sang Apps Script, kho này nằm trên Google Drive để mọi máy dùng chung.')}</div></div>
   <div id="d-ed"></div>`;
@@ -3211,11 +3215,21 @@ function render(el){
     S.sel=key(xa,nam);S.tables=skeleton();S.xa=xaTitle(xa);S.nam=nam;S.fromSkel=true;S.sub='thu';drawEd(el)};
   el.querySelectorAll('button[data-d]').forEach(b=>b.onclick=async()=>{if(await TC.dialog('Xóa dự toán','<p style="margin:0">Xóa dự toán này? Không hoàn lại được.</p>','Xóa')){TC.store.del(b.dataset.d);TC.log('Xóa dự toán',b.dataset.d);if(S.sel===b.dataset.d)S.sel=null;render(el)}});
   el.querySelectorAll('button[data-o]').forEach(b=>b.onclick=()=>openEd(el,b.dataset.o));
+  const r27=$('#d27-r',el);if(r27)r27.onclick=async()=>{r27.disabled=true;r27.textContent='Đang đọc sheet…';const r=await TC.dt27.load(true);TC.toast(r&&r.ok?(r.changed?'Đã lấy số mới từ sheet Dự toán 2027':'Số trên sheet chưa đổi'):'Chưa đọc được sheet: '+((r&&r.msg)||TC.dt27.err()),!(r&&r.ok));render(el)};
+  if(!TC.dt27.has()||!dt27Seen){dt27Seen=true;TC.dt27.load().then(r=>{if(r&&el.isConnected)render(el)})}
   if(S.sel)drawEd(el);
 }
+let dt27Seen=false;
+function dt27Card(){
+  const D=TC.dt27;if(!D)return '';
+  const n=D.has()?D.list().length:0,n21=D.has()?D.list().filter(x=>x.v.tables.chi).length:0,u=D.url();
+  return `<div class="card" style="margin-top:12px"><div class="row" style="margin-bottom:6px"><h3 style="margin:0">Dự toán năm ${D.NAM} từ Google Sheet</h3><button class="btn sm" id="d27-r">Làm mới</button></div>
+   <div class="tdnh"><span>${D.has()?`Đã có ${n} xã, phường (phụ lục V); ${n21} xã có phụ lục VI, VII. Đọc lúc ${TC.esc(D.at())}.`:'Chưa đọc được sheet.'}${D.err()?` <span class="bad-t">${TC.esc(D.err())}</span>`:''}</span>${TC.tip('Số dự toán năm '+D.NAM+' lấy thẳng từ Google Sheet "Dự toán thu chi năm '+D.NAM+'" (trang DT THU, DT CHI 21 xã, CÂN ĐỐI 21 xã). Muốn sửa số thì sửa trên sheet rồi bấm Làm mới; app không ghi ngược vào sheet.')}${u?` <a href="${TC.esc(u)}" target="_blank" rel="noopener">Mở sheet</a>`:''}</div></div>`;
+}
 function openEd(el,k){
-  const v=TC.store.get(k,null);if(!v)return;
-  S.sel=k;S.tables=Object.assign(skeleton(),clone(v.tables));S.xa=v.xa||k.split(':')[1];S.nam=v.nam||+k.split(':')[2];S.fromSkel=false;S.sub=S.tables.thu?'thu':Object.keys(S.tables)[0];drawEd(el);
+  const v=TC.store.get(k,null)||(TC.dt27&&+k.split(':')[2]===2027?TC.dt27.get(k.split(':')[1]):null);if(!v)return;
+  S.src=v.src||'';
+  S.sel=k;S.tables=v.src==='sheet'?clone(v.tables):Object.assign(skeleton(),clone(v.tables));S.xa=v.xa||k.split(':')[1];S.nam=v.nam||+k.split(':')[2];S.fromSkel=false;S.sub=S.tables.thu?'thu':Object.keys(S.tables)[0];drawEd(el);
 }
 const indent=r=>/^[-–]/.test(r.name)?18:/^\+/.test(r.name)?32:/^\d+\.\d+$/.test(r.stt)||/^[IVX]+\.\d+$/.test(r.stt)||/^B\.\d$/.test(r.stt)?10:0;
 function titleOf(t){
@@ -3234,6 +3248,7 @@ function drawEd(el){
   b.querySelectorAll('input.ni').forEach(inp=>inp.oninput=()=>{const r=t.rows[+inp.dataset.i];const v=inp.value.trim();r.v[+inp.dataset.j]=v===''?null:TC.numVal(v)});
   $('#e-close',b).onclick=()=>{S.sel=null;S.done?S.done():render(el)};
   $('#e-save',b).onclick=()=>{
+    if(S.src==='sheet')return TC.toast('Số năm '+S.nam+' lấy từ Google Sheet. Bạn sửa trên sheet rồi bấm Làm mới.',1);
     if(!TC.auth.can('edit'))return TC.toast('Tài khoản này chỉ được xem, không lưu được',1);
     const d=E.deriveDt(S.tables);
     if(!hasNum(S.tables)||!(d.thu&&d.thu.tong&&d.thu.tong.nsnn)&&!(d.chi&&d.chi.tong))return TC.toast('Chưa có số liệu dự toán để lưu. Hãy gõ số vào bảng hoặc nạp phụ lục.',1);
@@ -3245,7 +3260,7 @@ TC.dtView=el=>{S.done=null;render(el)};
 /* nhập, sửa dự toán một đơn vị ngay trong trang báo cáo; lưu vào cùng kho nên mục Dự toán đầu năm thấy ngay */
 TC.dtEdit=(box,xa,nam,done)=>{
   const k=key(xa,nam),v=TC.store.get(k,null);
-  S.done=done;S.sel=k;
+  S.done=done;S.sel=k;S.src='';
   if(v){S.tables=Object.assign(skeleton(),clone(v.tables));S.xa=v.xa||xaTitle(xa);S.nam=v.nam||nam;S.fromSkel=false}
   else{S.tables=skeleton();S.xa=xaTitle(xa);S.nam=nam;S.fromSkel=true}
   S.sub=S.tables.thu?'thu':Object.keys(S.tables)[0];
@@ -3480,4 +3495,88 @@ async function autoAdmin(){
     TC.user=a;TC.autoLogin=true;TC.remember(true,a.username);TC.log('Đăng nhập','tự động bằng tài khoản Claude');shell()
   }catch(e){}
 }
+})();
+
+/*@@TC_PART@@*/
+/* Dự toán 2027 lấy thẳng từ Google Sheet "Dự toán thu chi năm 2027" (lệnh máy chủ dt27, H duyệt 16:17 07/12/2026).
+   Phụ lục V: 96 xã, phường (khung mẫu 2026, số theo dòng sheet). Phụ lục VI, VII: chỉ 21 xã có trên sheet, dòng theo sheet.
+   Chỉ đọc: sửa số trên sheet rồi bấm Làm mới. Kho Dự toán đầu năm năm 2027 ưu tiên số sheet. */
+(function(){
+const NAM=2027,LS='tc27sheet';
+/* dòng sheet DT THU 2027 (đánh số từ 1) cho từng dòng của khung phụ lục V; dòng "Trong đó: điều tiết NSTW" không đưa vào như mẫu 2026 */
+const THU_ROW=[5,6,7,8,9,14,15,17,19,21,22,30,31,33,35,37,38,40,41,42,46,47,48,50,52,53,54,57,60,61,62,63];
+const R={raw:null,at:0,err:'',run:null,by:null};
+try{const s=localStorage.getItem(LS);if(s)R.raw=JSON.parse(s)}catch(e){}
+const nm=s=>String(s||'').replace(/^\s*\d+\.\s*/,'').replace(/\s+/g,' ').trim();
+const k=s=>TC.normXa(nm(s));
+const num=v=>typeof v==='number'&&isFinite(v)?Math.round(v*1000)/1000:null;
+const isB=(stt,name)=>/^(\*{1,2}|[A-C](\.\d)?|[IVX]+(\.\d)?)$/.test(stt)||(name&&name===name.toUpperCase()&&/[A-ZĐ]/.test(name));
+function index(raw){
+  const by={};if(!raw||!raw.thu)return by;
+  const h=raw.thu[1];
+  for(let c=5;c<h.length;c+=2){const n=nm(h[c]);if(!n)continue;by[k(n)]={xa:n,thu:c}}
+  const h2=raw.chi[1];
+  for(let c=3;c<24;c++){const n=nm(h2[c]);if(!n)continue;const o=by[k(n)]||(by[k(n)]={xa:n});o.chi=c}
+  const h3=raw.cd[1];
+  for(let c=3;c<24;c++){const n=nm(h3[c]);if(!n)continue;const o=by[k(n)]||(by[k(n)]={xa:n});o.cd=c}
+  return by;
+}
+function title(t,xa){t.title=t.title.slice();t.title[1]=t.title[1].replace(/NĂM\s+\d{4}/,'NĂM '+NAM);t.title[2]=String(xa).toUpperCase();return t}
+function thuOf(raw,c,xa){
+  const sk=JSON.parse(JSON.stringify(window.TC_DT_SKEL.thu));
+  sk.rows.forEach((r,i)=>{const row=raw.thu[THU_ROW[i]-1]||[];r.v=[num(row[c]),num(row[c+1])]});
+  return title(sk,xa);
+}
+/* VI, VII: dòng lấy theo sheet (đủ 3 dòng con XSKT, dòng Kinh phí thực hiện chính sách), bỏ dòng trống và chú thích CCTL 2026 */
+function fromSheet(raw,kind,c,xa,r0,r1){
+  const sk=window.TC_DT_SKEL[kind],g=raw[kind],rows=[];
+  for(let i=r0-1;i<Math.min(r1,g.length);i++){const x=g[i],stt=String(x[0]||'').trim(),name=String(x[1]||'').trim();
+    if(!stt&&!name)continue;
+    rows.push({stt,name,v:[num(x[c])],b:isB(stt,name),i:/^Trong đó/i.test(name),inp:!/^Trong đó:?$/i.test(name)})}
+  const t=title({kind,title:sk.title.slice(),heads:kind==='cd'?['Dự toán năm '+NAM]:sk.heads.slice(),rows},xa);
+  return t;
+}
+function tablesOf(o){
+  const raw=R.raw;if(!raw||!o)return null;const t={};
+  if(o.thu!=null)t.thu=thuOf(raw,o.thu,o.xa);
+  if(o.chi!=null)t.chi=fromSheet(raw,'chi',o.chi,o.xa,4,47);
+  if(o.cd!=null)t.cd=fromSheet(raw,'cd',o.cd,o.xa,4,49);
+  return t;
+}
+const by=()=>R.by||(R.by=index(R.raw));
+const at=()=>R.raw&&R.raw.at?new Date(R.raw.at).toLocaleString('vi-VN'):'';
+TC.dt27={
+  NAM,
+  has:()=>!!(R.raw&&R.raw.thu),
+  err:()=>R.err,
+  at,
+  url:()=>R.raw&&R.raw.url||'',
+  /* {tables,xa,nam,savedAt,src:'sheet'} hoặc null nếu xã không có trên sheet */
+  get(xa){const o=by()[k(xa)];if(!o)return null;return {tables:tablesOf(o),xa:o.xa,nam:NAM,savedAt:at(),src:'sheet'}},
+  list(){return Object.keys(by()).map(x=>{const o=by()[x];return {k:TC.dt.key(o.xa,NAM),v:{tables:tablesOf(o),xa:o.xa,nam:NAM,savedAt:at(),src:'sheet'}}})},
+  /* kiểm tra: dòng TỔNG THU NSĐP phụ lục V = dòng 74 sheet; tổng chi VI = tổng chi VII; tổng nguồn VII = tổng chi VII */
+  check(xa){const o=by()[k(xa)],raw=R.raw,out=[];if(!o||!raw)return out;
+    if(o.thu!=null){const a=num(raw.thu[4][o.thu+1]),b=num(raw.thu[73]&&raw.thu[73][o.thu+1]);if(a!=null&&b!=null&&Math.round(a)!==Math.round(b))out.push(`Tổng thu NSĐP ${a} khác dòng 74 (${b})`);
+      [63,64,65].forEach(r=>{const x=raw.thu[r]||[];if((num(x[o.thu])||0)!==0||(num(x[o.thu+1])||0)!==0)out.push(`Dòng ${r+1} sheet (${nm(x[1])}) khác 0 nhưng mẫu phụ lục V không có dòng này`)})}
+    if(o.chi!=null&&o.cd!=null){const c6=num(raw.chi[3][o.chi]),c7=num(raw.cd[20][o.cd]),n7=num(raw.cd[3][o.cd]);
+      if(c6!=null&&c7!=null&&Math.round(c6)!==Math.round(c7))out.push(`Tổng chi VI (${c6}) khác tổng chi VII (${c7})`);
+      if(n7!=null&&c7!=null&&Math.round(n7)!==Math.round(c7))out.push(`Tổng nguồn VII (${n7}) khác tổng chi VII (${c7})`)}
+    return out},
+  /* đọc lại từ máy chủ; force: bỏ qua bộ nhớ tạm 5 phút của máy chủ */
+  load(force){
+    if(!TC.srv.on)return Promise.resolve(null);
+    if(R.run)return R.run;
+    if(!force&&Date.now()-R.at<60000)return Promise.resolve(null);R.at=Date.now();
+    return R.run=(async()=>{let r=null;try{r=await TC.srv.call('dt27',force?{force:true}:{})}catch(e){}
+      R.run=null;
+      if(!r){R.err='Không kết nối được máy chủ';return null}
+      if(!r.ok){R.err=r.msg||'lỗi máy chủ';document.dispatchEvent(new Event('tc-dt27'));return r}
+      R.err='';const same=R.raw&&JSON.stringify(R.raw.thu)===JSON.stringify(r.thu)&&JSON.stringify(R.raw.chi)===JSON.stringify(r.chi)&&JSON.stringify(R.raw.cd)===JSON.stringify(r.cd);
+      R.raw={at:r.at,url:r.url,thu:r.thu,chi:r.chi,cd:r.cd};R.by=null;
+      try{localStorage.setItem(LS,JSON.stringify(R.raw))}catch(e){}
+      document.dispatchEvent(new Event('tc-dt27'));
+      return Object.assign({changed:!same},r)})();
+  }
+};
+setTimeout(()=>{if(TC.user)TC.dt27.load()},1500);
 })();

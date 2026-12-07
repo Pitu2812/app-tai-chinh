@@ -801,7 +801,10 @@ function dt27Tab_(ss, d) {
   var sh = ss.getSheetByName(d.ten);
   if (!sh) { var all = ss.getSheets(); for (var i = 0; i < all.length; i++) if (all[i].getSheetId() === d.gid) { sh = all[i]; break; } }
   if (!sh) throw new Error('Không thấy tab "' + d.ten + '" trong sheet Dự toán 2027.');
-  return sh.getRange(1, 1, d.rows, d.cols).getValues();
+  var rg = sh.getRange(1, 1, d.rows, d.cols), v = rg.getValues(), t = sh.getRange(1, 1, d.rows, 3).getDisplayValues();
+  for (var i = 0; i < v.length; i++) for (var j = 0; j < 3; j++) v[i][j] = t[i][j];   // STT, tên dòng: lấy chữ hiện trên sheet (1.1 không thành ngày)
+  for (var c = 3; c < d.cols; c++) v[1][c] = String(v[1][c] || '');   // dòng 2 là tên xã
+  return v;
 }
 function dt27Num_(v) { return typeof v === 'number' ? v : (v === '' || v === null ? null : (isFinite(+v) ? +v : null)); }
 function dt27Check_(thu, chi, cd) {
@@ -829,9 +832,9 @@ function dt27_(q) {
   try { ss = SpreadsheetApp.openById(DT27.ID); } catch (e) { return { ok: false, msg: 'Không mở được sheet Dự toán 2027: ' + e.message }; }
   var thu = dt27Tab_(ss, DT27.THU), chi = dt27Tab_(ss, DT27.CHI), cd = dt27Tab_(ss, DT27.CD);
   var k = dt27Check_(thu, chi, cd);
-  var cut = function (g, r0, c0) { return g.map(function (r) { return r.map(function (v, j) { return j < c0 ? (v instanceof Date ? '' : v) : dt27Num_(v); }); }).slice(r0); };
+  var cut = function (g) { return g.map(function (r, i) { return r.map(function (v, j) { return j < 3 || i === 1 ? String(v) : dt27Num_(v); }); }); };
   var out = { ok: !k.loi.length, loi: k.loi, at: Date.now(), xa: k.xa, x21: k.x21,
-    thu: cut(thu, 0, 3), chi: cut(chi, 0, 3), cd: cut(cd, 0, 3),
+    thu: cut(thu), chi: cut(chi), cd: cut(cd),
     url: 'https://docs.google.com/spreadsheets/d/' + DT27.ID + '/edit' };
   if (out.ok) {
     var js = JSON.stringify(out), parts2 = [];
