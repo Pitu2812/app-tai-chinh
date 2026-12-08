@@ -2691,7 +2691,51 @@ function cdVals(k){
   Object.keys(CD_SUM).map(Number).sort((a,b)=>b-a).forEach(tot);
   return {v,vals,man,mk,sy};
 }
+/* Năm 2027 (H duyệt 09:09 08/12): tab Phụ lục cân đối lấy thẳng 3 phụ lục từ Google Sheet dự toán 2027 cho 21 xã; bỏ "Chờ mẫu chi" và nhập số cân đối tay. Năm khác giữ cách cũ. */
+function cd27View(el){
+  const D=TC.dt27,list=D.list().filter(x=>x.v.tables&&x.v.tables.chi&&x.v.tables.cd),keys=list.map(x=>x.k),by={};list.forEach(x=>by[x.k]=x.v);
+  const sel=new Set((S.cd27Sel||[]).filter(k=>keys.includes(k)));S.cd27Sel=[...sel];
+  const chk=k=>D.check(by[k].xa);
+  const rowOf=k=>{const v=by[k],c=chk(k);
+    return `<tr data-k="${esc(k)}"><td><input type="checkbox" class="cd-ck" value="${esc(k)}" ${sel.has(k)?'checked':''} ${c.length?'disabled':''} aria-label="Chọn ${esc(xaTitle(v.xa))}" style="width:auto;min-height:0"></td><td class="nm"><b>${esc(xaTitle(v.xa))}</b><small>dự toán năm ${D.NAM}</small></td>
+     <td><span class="chip ok"><span class="cdot"></span>Có từ sheet</span></td>
+     <td><span class="chip ok"><span class="cdot"></span>Có từ sheet</span> <small class="muted">${esc(D.at())}</small></td>
+     <td>${c.length?`<span class="chip no"><span class="cdot"></span>Lệch</span> <small class="bad-t">${esc(c.join('; '))}</small>`:'<span class="chip ok"><span class="cdot"></span>Khớp</span>'}</td></tr>`};
+  el.innerHTML=`<div class="card"><div class="step hdp"><b>1</b><h2 style="margin:0">Chọn đơn vị xuất phụ lục năm ${D.NAM}</h2>${TC.tip('Năm '+D.NAM+' số lấy thẳng từ Google Sheet "Dự toán thu chi năm '+D.NAM+'": Phụ lục V theo trang Phụ lục DT THU (21 xã), Phụ lục VI theo trang DT CHI (21 xã), Phụ lục VII theo trang CÂN ĐỐI (21 xã). Muốn sửa số thì sửa trên sheet rồi bấm Làm mới. Kiểm tra: tổng thu NSĐP khớp, tổng chi VI bằng VII, tổng nguồn VII bằng tổng chi; xã lệch thì không chọn được.')}<span class="muted" style="margin-left:auto">Đã chọn <b>${sel.size}/${keys.length}</b> đơn vị</span><button class="btn sm" id="cd27-r">Làm mới</button></div>
+   ${keys.length?`<div class="wrap"><table class="itab"><tr><th style="width:36px"><input type="checkbox" id="cd-all" aria-label="Chọn tất cả" style="width:auto;min-height:0" ${sel.size&&sel.size===keys.filter(k=>!chk(k).length).length?'checked':''}></th><th>Đơn vị</th><th>Phụ lục V (thu)</th><th>Phụ lục VI, VII (chi, cân đối)</th><th>Kiểm tra</th></tr>${keys.map(rowOf).join('')}</table></div>`:`<p class="muted">Chưa đọc được sheet dự toán ${D.NAM}.${D.err()?' '+esc(D.err()):''}</p>`}</div>
+  <div class="card" style="margin-top:12px"><div class="step hdp"><b>2</b><h2 style="margin:0">Xuất bộ ba phụ lục</h2></div>
+   <div id="tn-boxp">${tdNameBox(S.info.nam,'p')}</div>
+   <div class="xpanel"><button class="btn pri" id="cd-go" ${sel.size?'':'disabled'}>Xuất 3 phụ lục: cân đối, thu, chi (${sel.size} đơn vị)</button>${TC.tip('Mỗi đơn vị xuất ba tệp Excel: Phụ lục cân đối (VII), Phụ lục dự toán thu (V), Phụ lục dự toán chi (VI), đúng số trên sheet. Tất cả nén vào một tệp .zip.')}</div><div id="dlres"></div></div>`;
+  bindTdName(el,S.info.nam,'p');
+  const redraw=()=>cdView(el);
+  $('#cd27-r',el).onclick=async e=>{e.target.disabled=true;e.target.textContent='Đang đọc sheet…';const r=await D.load(true);TC.toast(r&&r.ok?(r.changed?'Đã lấy số mới từ sheet':'Số trên sheet chưa đổi'):'Chưa đọc được sheet: '+((r&&r.msg)||D.err()),!(r&&r.ok));redraw()};
+  el.querySelectorAll('.cd-ck').forEach(c=>c.onchange=()=>{const a=new Set(S.cd27Sel);c.checked?a.add(c.value):a.delete(c.value);S.cd27Sel=[...a];redraw()});
+  const ca=$('#cd-all',el);if(ca)ca.onchange=()=>{S.cd27Sel=ca.checked?keys.filter(k=>!chk(k).length):[];redraw()};
+  const go=$('#cd-go',el);
+  if(go)go.onclick=async()=>{try{
+    const files=[],n=S.cd27Sel.length,bad=[];
+    for(const k of S.cd27Sel){const v=D.get(by[k].xa);if(!v)continue;if(D.check(v.xa).length){bad.push(v.xa);continue}
+      const info={xa:xaTitle(v.xa),nam:D.NAM-1},t=JSON.parse(JSON.stringify(v.tables)),y=D.NAM;
+      t.cd.title[0]='PHỤ LỤC CÂN ĐỐI';t.thu.title[0]='PHỤ LỤC DỰ TOÁN THU';t.chi.title[0]='PHỤ LỤC DỰ TOÁN CHI';
+      files.push({name:tdnOne('cd',info.xa,y,n)+'.xlsx',blob:await TC.buildXlsxPL({info,tables:{cd:t.cd}},'cd')});
+      files.push({name:tdnOne('pl',info.xa,y,n)+'.xlsx',blob:await TC.buildXlsxPL({info,tables:{thu:t.thu}},'thu')});
+      files.push({name:tdnOne('plc',info.xa,y,n)+'.xlsx',blob:await TC.buildXlsxPL({info,tables:{chi:t.chi}},'chi')})}
+    if(bad.length)TC.toast('Không xuất xã lệch tổng: '+bad.join(', '),1);
+    if(!files.length)return TC.toast('Chưa có tệp nào để xuất',1);
+    const z=new JSZip();files.forEach(f=>z.file(f.name,f.blob));
+    const zip={name:tdnBase('cd',D.NAM,n)+'.zip',blob:await z.generateAsync({type:'blob',compression:'DEFLATE'})};
+    dlPanel($('#dlres',el),files,zip);
+    const r=await TC.download(zip.blob,zip.name);
+    if(r==='rejected')TC.toast('Không lưu được tệp ở đây, bấm tải lại ở dưới nút xuất',1);
+    else if(r!==false){TC.log('Xuất phụ lục cân đối '+D.NAM+' từ sheet',n+' đơn vị');TC.toast(`Đã xuất ${files.length} tệp phụ lục của ${files.length/3} đơn vị`)}
+  }catch(e){TC.toast('Lỗi xuất: '+e.message,1)}};
+}
 function cdView(el){
+  if(TC.dt27&&(S.info.nam||2026)+1===TC.dt27.NAM){
+    if(TC.dt27.has())return cd27View(el);
+    el.innerHTML='<div class="card"><p class="muted" style="margin:0">Đang đọc sheet dự toán '+TC.dt27.NAM+'…</p></div>';
+    TC.dt27.load(true).then(()=>{if(!el.isConnected)return;if(TC.dt27.has())return cdView(el);el.innerHTML='<div class="card"><p class="bad-t" style="margin:0">Chưa đọc được sheet dự toán '+TC.dt27.NAM+': '+esc(TC.dt27.err()||'lỗi máy chủ')+'</p><button class="btn sm" id="cd27-x" style="margin-top:8px">Thử lại</button></div>';$('#cd27-x',el).onclick=()=>cdView(el)});return;
+  }
   const keys=keysOf('td:').filter(k=>{const v=TC.store.get(k,null);return v&&v.info&&v.info.xa}).sort((a,b)=>(TC.xaNo(TC.store.get(a,{}).info.xa)||999)-(TC.xaNo(TC.store.get(b,{}).info.xa)||999));
   const sel=new Set((S.cdSel||[]).filter(k=>keys.includes(k)));S.cdSel=[...sel];
   if(!S.cdCur||!keys.includes(S.cdCur))S.cdCur=S.cdSel[0]||keys[0]||'';
