@@ -1334,6 +1334,14 @@ TC.buildXlsxPL=async function(arg,kind){
   return pack(sh,st);
 };
 
+/* một xã một tệp, 3 sheet PL V, VI, VII (H duyệt 10:02 08/12); mỗi sheet giữ đúng mẫu như tệp lẻ */
+TC.buildXlsxPL3=async function(tables){
+  const st=new Styles(),sh=[];
+  if(tables.thu)sh.push(sheetPL(st,tables.thu,'PL V Thu'));
+  if(tables.chi)sh.push(sheetPL(st,tables.chi,'PL VI Chi'));
+  if(tables.cd)sh.push(sheetPL(st,tables.cd,'PL VII Can doi'));
+  return pack(sh,st);
+};
 /* bảng thu theo khung phụ lục V dựng từ bảng Tỷ lệ phân cấp: col 0 = dự toán năm nay, 2 = ước thực hiện, 4 = dự toán năm sau (dùng khi kho chưa có phụ lục V) */
 TC.plFromPC=function(pc,xaName,col){
   const r=pc&&pc.xa[TC.normXa(xaName)];if(!r)return null;
@@ -2464,11 +2472,11 @@ function tdColChips(info){
 /* tên tệp xuất do người dùng sửa. Ô 1 = tên chung: là tên tệp .zip hoặc tệp gộp, và là phần đầu tên từng tệp trong zip (nối thêm tên xã).
    Ô 2 (có thể để trống) = tên riêng cho từng tệp trong zip; trống thì lấy tên chung + tên xã. Dùng {xa} {nam} {n} để chèn tên xã, năm, số đơn vị. Lưu trên máy. */
 let tnOpen=false;
-const TDN_DEF={xls:['Thao luan du toan thu {nam}',''],pl:['Phu luc du toan thu {nam}',''],xlc:['Thao luan du toan chi {nam}',''],plc:['Phu luc du toan chi {nam}',''],cd:['Phu luc can doi du toan {nam}','']};
+const TDN_DEF={xls:['Thao luan du toan thu {nam}',''],pl:['Phu luc du toan thu {nam}',''],xlc:['Thao luan du toan chi {nam}',''],plc:['Phu luc du toan chi {nam}',''],cd:['Phu luc can doi du toan {nam}',''],pl3:['Phu luc du toan {nam}','']};
 const tdnGet=()=>{let v=null;try{v=TC.store.get('tdnames2',null);
   if(!v){const o=TC.store.get('tdnames',null);if(o){const m=k=>{const q=o[k];if(!q)return null;const dz=k==='xls'?'Thao luan du toan thu {n} don vi {nam}':'Phu luc V du toan thu {n} don vi {nam}';const di=k==='xls'?'Thao luan du toan thu {xa} {nam}':'Phu luc V du toan thu {xa} {nam}';return [q[1]&&q[1]!==dz?q[1]:TDN_DEF[k][0],q[0]&&q[0]!==di?q[0]:'']};v={xls:m('xls'),pl:m('pl')}}}}catch(e){}
   if(v&&v.pl&&v.pl[0]==='Phu luc V du toan thu {nam}')v.pl[0]=TDN_DEF.pl[0];
-  return {xls:(v&&v.xls)||TDN_DEF.xls.slice(),pl:(v&&v.pl)||TDN_DEF.pl.slice(),xlc:(v&&v.xlc)||TDN_DEF.xlc.slice(),plc:(v&&v.plc)||TDN_DEF.plc.slice(),cd:(v&&v.cd)||TDN_DEF.cd.slice()}};
+  return {xls:(v&&v.xls)||TDN_DEF.xls.slice(),pl:(v&&v.pl)||TDN_DEF.pl.slice(),xlc:(v&&v.xlc)||TDN_DEF.xlc.slice(),plc:(v&&v.plc)||TDN_DEF.plc.slice(),cd:(v&&v.cd)||TDN_DEF.cd.slice(),pl3:(v&&v.pl3)||TDN_DEF.pl3.slice()}};
 const tdnClean=t=>String(t).replace(/[\\/:*?"<>|]/g,'').replace(/\s+/g,' ').trim();
 const tdnFill=(t,xa,nam,n)=>tdnClean(String(t).replace(/\{xa\}/gi,xa||'').replace(/\{nam\}/gi,nam).replace(/\{n\}/gi,n))||'Bao cao';
 /* tên chung (zip hoặc tệp gộp) */
@@ -2479,7 +2487,7 @@ const tdnOne=(k,xa,nam,n)=>{const v=tdnGet()[k],own=tdnClean(v[1]||'');
   if(/\{xa\}/i.test(v[0]))return tdnFill(v[0],xa,nam,n);
   return tdnFill(v[0],'',nam,n)+' '+tdnClean(xa)};
 function tdNameBox(nam,kd){
-  kd=kd||'';const K=kd==='p'?['cd','pl','plc']:kd?['xlc']:['xls'],LB=kd==='p'?['Đặt tên Phụ lục cân đối','Đặt tên Phụ lục dự toán thu','Đặt tên Phụ lục dự toán chi']:kd?['Đặt tên báo cáo thảo luận chi']:['Đặt tên báo cáo thảo luận thu'];
+  kd=kd||'';const K=kd==='p3'?['pl3']:kd==='p'?['cd','pl','plc']:kd?['xlc']:['xls'],LB=kd==='p3'?['Đặt tên tệp gộp 3 phụ lục (mỗi xã 1 tệp)']:kd==='p'?['Đặt tên Phụ lục cân đối','Đặt tên Phụ lục dự toán thu','Đặt tên Phụ lục dự toán chi']:kd?['Đặt tên báo cáo thảo luận chi']:['Đặt tên báo cáo thảo luận thu'];
   const v=tdnGet(),row=(k,lab)=>`<div class="tdnm"><b>${lab}</b><label>Tên chung (tên tệp .zip hoặc tệp gộp) <input type="text" data-tn="${k}" data-i="0" value="${esc(v[k][0])}"></label><label>Tên riêng mỗi xã trong zip (trống thì là tên chung + tên xã) <input type="text" data-tn="${k}" data-i="1" value="${esc(v[k][1])}"></label></div>`;
   return `<div class="tdnames${tnOpen?'':' shut'}"><div class="tdnh"><button class="btn sm" id="tn-tg${kd}" aria-expanded="${tnOpen}">Tên tệp khi xuất ${tnOpen?'▴':'▾'}</button>${TC.tip(`Tên tệp khi xuất. Ví dụ tên chung "Dự thảo_DT ${nam+1}" thì tệp zip là "Dự thảo_DT ${nam+1}.zip" và bên trong là "Dự thảo_DT ${nam+1} Xã Bến Lức.xlsx", ... Có thể dùng <b>{xa}</b> (tên xã), <b>{nam}</b> (năm ${nam+1}), <b>{n}</b> (số đơn vị).`)}</div><div id="tn-body${kd}" ${tnOpen?'':'hidden'}>${K.map((k,i)=>row(k,LB[i])).join('')}<button class="btn sm" id="tn-def${kd}">Khôi phục tên mặc định</button></div></div>`}
 function bindTdName(o,nam,kd){
@@ -2694,41 +2702,59 @@ function cdVals(k){
 /* Năm 2027 (H duyệt 09:09 08/12): tab Phụ lục cân đối lấy thẳng 3 phụ lục từ Google Sheet dự toán 2027 cho 21 xã; bỏ "Chờ mẫu chi" và nhập số cân đối tay. Năm khác giữ cách cũ. */
 function cd27View(el){
   const D=TC.dt27,list=D.list().filter(x=>x.v.tables&&x.v.tables.chi&&x.v.tables.cd),keys=list.map(x=>x.k),by={};list.forEach(x=>by[x.k]=x.v);
-  const sel=new Set((S.cd27Sel||[]).filter(k=>keys.includes(k)));S.cd27Sel=[...sel];
-  const chk=k=>D.check(by[k].xa);
-  const rowOf=k=>{const v=by[k],c=chk(k);
-    return `<tr data-k="${esc(k)}"><td><input type="checkbox" class="cd-ck" value="${esc(k)}" ${sel.has(k)?'checked':''} ${c.length?'disabled':''} aria-label="Chọn ${esc(xaTitle(v.xa))}" style="width:auto;min-height:0"></td><td class="nm"><b>${esc(xaTitle(v.xa))}</b><small>dự toán năm ${D.NAM}</small></td>
+  const chkOf={};keys.forEach(k=>chkOf[k]=D.check(by[k].xa));
+  const okKeys=keys.filter(k=>!chkOf[k].length);
+  const sel=new Set((S.cd27Sel||[]).filter(k=>okKeys.includes(k)));S.cd27Sel=[...sel];
+  let mode=S.cd27Mode||TC.store.get('cd27mode','gop');if(mode!=='gop'&&mode!=='le')mode='gop';S.cd27Mode=mode;
+  const y=D.NAM,busy=!!S.cd27Busy;
+  const what=n=>!n?'Chưa chọn xã nào':mode==='gop'?(n===1?'1 tệp Excel gồm 3 sheet (PL V, VI, VII)':`1 tệp .zip gồm ${n} tệp Excel, mỗi tệp 3 sheet`):`1 tệp .zip gồm ${n*3} tệp Excel (mỗi xã 3 tệp)`;
+  const rowOf=k=>{const v=by[k],c=chkOf[k];
+    return `<tr data-k="${esc(k)}"><td><input type="checkbox" class="cd-ck" value="${esc(k)}" ${sel.has(k)?'checked':''} ${c.length||busy?'disabled':''} aria-label="Chọn ${esc(xaTitle(v.xa))}" style="width:auto;min-height:0"></td><td class="nm"><b>${esc(xaTitle(v.xa))}</b><small>dự toán năm ${y}</small></td>
      <td><span class="chip ok"><span class="cdot"></span>Có từ sheet</span></td>
-     <td><span class="chip ok"><span class="cdot"></span>Có từ sheet</span> <small class="muted">${esc(D.at())}</small></td>
-     <td>${c.length?`<span class="chip no"><span class="cdot"></span>Lệch</span> <small class="bad-t">${esc(c.join('; '))}</small>`:'<span class="chip ok"><span class="cdot"></span>Khớp</span>'}</td></tr>`};
-  el.innerHTML=`<div class="card"><div class="step hdp"><b>1</b><h2 style="margin:0">Chọn đơn vị xuất phụ lục năm ${D.NAM}</h2>${TC.tip('Năm '+D.NAM+' số lấy thẳng từ Google Sheet "Dự toán thu chi năm '+D.NAM+'": Phụ lục V theo trang Phụ lục DT THU (21 xã), Phụ lục VI theo trang DT CHI (21 xã), Phụ lục VII theo trang CÂN ĐỐI (21 xã). Muốn sửa số thì sửa trên sheet rồi bấm Làm mới. Kiểm tra: tổng thu NSĐP khớp, tổng chi VI bằng VII, tổng nguồn VII bằng tổng chi; xã lệch thì không chọn được.')}<span class="muted" style="margin-left:auto">Đã chọn <b>${sel.size}/${keys.length}</b> đơn vị</span><button class="btn sm" id="cd27-r">Làm mới</button></div>
-   ${keys.length?`<div class="wrap"><table class="itab"><tr><th style="width:36px"><input type="checkbox" id="cd-all" aria-label="Chọn tất cả" style="width:auto;min-height:0" ${sel.size&&sel.size===keys.filter(k=>!chk(k).length).length?'checked':''}></th><th>Đơn vị</th><th>Phụ lục V (thu)</th><th>Phụ lục VI, VII (chi, cân đối)</th><th>Kiểm tra</th></tr>${keys.map(rowOf).join('')}</table></div>`:`<p class="muted">Chưa đọc được sheet dự toán ${D.NAM}.${D.err()?' '+esc(D.err()):''}</p>`}</div>
-  <div class="card" style="margin-top:12px"><div class="step hdp"><b>2</b><h2 style="margin:0">Xuất bộ ba phụ lục</h2></div>
-   <div id="tn-boxp">${tdNameBox(S.info.nam,'p')}</div>
-   <div class="xpanel"><button class="btn pri" id="cd-go" ${sel.size?'':'disabled'}>Xuất 3 phụ lục: cân đối, thu, chi (${sel.size} đơn vị)</button>${TC.tip('Mỗi đơn vị xuất ba tệp Excel: Phụ lục cân đối (VII), Phụ lục dự toán thu (V), Phụ lục dự toán chi (VI), đúng số trên sheet. Tất cả nén vào một tệp .zip.')}</div><div id="dlres"></div></div>`;
-  bindTdName(el,S.info.nam,'p');
+     <td>${c.length?`<span class="chip no"><span class="cdot"></span>Lệch</span><small class="bad-t" style="display:block">${esc(c.join('; '))}</small>`:'<span class="chip ok"><span class="cdot"></span>Khớp</span>'}</td>
+     <td class="ra"><button class="btn sm" data-one="${esc(k)}" ${c.length||busy?'disabled':''} title="Tải riêng ${esc(xaTitle(v.xa))}">⬇ Tải</button></td></tr>`};
+  const card=(m,t,d,ex)=>`<button type="button" class="cd27m${mode===m?' on':''}" data-m="${m}" role="radio" aria-checked="${mode===m}" ${busy?'disabled':''}><b>${mode===m?'◉':'○'} ${t}</b><span>${d}</span><small>${ex}</small></button>`;
+  el.innerHTML=`<style>.cd27m{font:inherit;text-align:left;display:flex;flex-direction:column;gap:4px;padding:12px 14px;border:2px solid var(--ln);border-radius:12px;background:var(--sf);color:var(--tx);cursor:pointer;min-height:96px}.cd27m.on{border-color:var(--ac);background:var(--acs);box-shadow:0 0 0 3px var(--acring)}.cd27m small{color:var(--mut)}.cd27g{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;margin:6px 0 10px}
+  .cd27bar{position:sticky;bottom:0;z-index:30;display:flex;flex-wrap:wrap;align-items:center;gap:10px;justify-content:space-between;margin-top:12px;padding:12px 16px;background:var(--sf);border:2px solid var(--ac);border-radius:12px;box-shadow:0 -4px 16px rgba(15,23,42,.08)}.cd27bar .muted{display:block;font-size:13px}</style>
+  <div class="card"><div class="step hdp" style="flex-wrap:wrap;gap:8px"><b>1</b><h2 style="margin:0">Chọn xã xuất phụ lục năm ${y}</h2>${TC.tip('Số lấy thẳng từ Google Sheet "Dự toán thu chi năm '+y+'": Phụ lục V theo trang Phụ lục DT THU (21 xã), Phụ lục VI theo trang DT CHI (21 xã), Phụ lục VII theo trang CÂN ĐỐI (21 xã). Muốn sửa số thì sửa trên sheet rồi bấm Làm mới. Kiểm tra: tổng thu NSĐP khớp, tổng chi VI bằng VII, tổng nguồn VII bằng tổng chi; xã lệch thì không xuất được.')}
+    <span style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap"><button class="btn sm" id="cd27-all" ${busy||!okKeys.length?'disabled':''}>Chọn ${okKeys.length} xã khớp</button><button class="btn sm" id="cd27-none" ${busy||!sel.size?'disabled':''}>Bỏ chọn</button><button class="btn sm" id="cd27-r" ${busy?'disabled':''}>⟳ Làm mới số từ sheet</button></span></div>
+   <div class="muted" style="margin:-4px 0 8px">Số đọc lúc ${esc(D.at()||'–')}${okKeys.length<keys.length?` · <span class="bad-t">${keys.length-okKeys.length} xã lệch tổng, không xuất được</span>`:''}</div>
+   ${keys.length?`<div class="wrap"><table class="itab"><tr><th style="width:36px"></th><th>Đơn vị</th><th>Phụ lục V (thu)</th><th>Kiểm tra V, VI, VII</th><th class="ra">Tải lẻ</th></tr>${keys.map(rowOf).join('')}</table></div>`:`<p class="muted">Chưa đọc được sheet dự toán ${y}.${D.err()?' '+esc(D.err()):''}</p>`}</div>
+  <div class="card" style="margin-top:12px"><div class="step hdp"><b>2</b><h2 style="margin:0">Cách đóng gói tệp</h2>${TC.tip('Mẫu từng phụ lục giữ nguyên, chỉ khác cách gói tệp. App nhớ lựa chọn lần gần nhất.')}</div>
+   <div class="cd27g" role="radiogroup" aria-label="Cách đóng gói">${card('gop','Mỗi xã 1 tệp, 3 sheet','Một tệp Excel cho mỗi xã, gồm 3 sheet: PL V Thu, PL VI Chi, PL VII Cân đối.','1 xã: tải thẳng 1 tệp .xlsx · nhiều xã: 1 tệp .zip')}${card('le','Mỗi phụ lục 1 tệp riêng','Mỗi xã 3 tệp Excel riêng: Phụ lục cân đối, Phụ lục dự toán thu, Phụ lục dự toán chi.','Luôn gói 1 tệp .zip')}</div>
+   <div id="tn-box${mode==='gop'?'p3':'p'}">${tdNameBox(y-1,mode==='gop'?'p3':'p')}</div><div id="dlres"></div>
+   <div class="cd27bar" role="region" aria-label="Tải về"><div><b id="cd27-n">${busy?esc(S.cd27Busy):`Đã chọn ${sel.size}/${okKeys.length} xã`}</b><span class="muted">Sẽ tải: ${what(sel.size)}</span></div><button class="btn pri" id="cd-go" ${sel.size&&!busy?'':'disabled'}>⬇ Tải về${sel.size?` (${sel.size} xã)`:''}</button></div></div>`;
+  bindTdName(el,y-1,mode==='gop'?'p3':'p');
   const redraw=()=>cdView(el);
   $('#cd27-r',el).onclick=async e=>{e.target.disabled=true;e.target.textContent='Đang đọc sheet…';const r=await D.load(true);TC.toast(r&&r.ok?(r.changed?'Đã lấy số mới từ sheet':'Số trên sheet chưa đổi'):'Chưa đọc được sheet: '+((r&&r.msg)||D.err()),!(r&&r.ok));redraw()};
-  el.querySelectorAll('.cd-ck').forEach(c=>c.onchange=()=>{const a=new Set(S.cd27Sel);c.checked?a.add(c.value):a.delete(c.value);S.cd27Sel=[...a];redraw()});
-  const ca=$('#cd-all',el);if(ca)ca.onchange=()=>{S.cd27Sel=ca.checked?keys.filter(k=>!chk(k).length):[];redraw()};
-  const go=$('#cd-go',el);
-  if(go)go.onclick=async()=>{try{
-    const files=[],n=S.cd27Sel.length,bad=[];
-    for(const k of S.cd27Sel){const v=D.get(by[k].xa);if(!v)continue;if(D.check(v.xa).length){bad.push(v.xa);continue}
-      const info={xa:xaTitle(v.xa),nam:D.NAM-1},t=JSON.parse(JSON.stringify(v.tables)),y=D.NAM;
-      t.cd.title[0]='PHỤ LỤC CÂN ĐỐI';t.thu.title[0]='PHỤ LỤC DỰ TOÁN THU';t.chi.title[0]='PHỤ LỤC DỰ TOÁN CHI';
-      files.push({name:tdnOne('cd',info.xa,y,n)+'.xlsx',blob:await TC.buildXlsxPL({info,tables:{cd:t.cd}},'cd')});
-      files.push({name:tdnOne('pl',info.xa,y,n)+'.xlsx',blob:await TC.buildXlsxPL({info,tables:{thu:t.thu}},'thu')});
-      files.push({name:tdnOne('plc',info.xa,y,n)+'.xlsx',blob:await TC.buildXlsxPL({info,tables:{chi:t.chi}},'chi')})}
-    if(bad.length)TC.toast('Không xuất xã lệch tổng: '+bad.join(', '),1);
-    if(!files.length)return TC.toast('Chưa có tệp nào để xuất',1);
-    const z=new JSZip();files.forEach(f=>z.file(f.name,f.blob));
-    const zip={name:tdnBase('cd',D.NAM,n)+'.zip',blob:await z.generateAsync({type:'blob',compression:'DEFLATE'})};
-    dlPanel($('#dlres',el),files,zip);
-    const r=await TC.download(zip.blob,zip.name);
-    if(r==='rejected')TC.toast('Không lưu được tệp ở đây, bấm tải lại ở dưới nút xuất',1);
-    else if(r!==false){TC.log('Xuất phụ lục cân đối '+D.NAM+' từ sheet',n+' đơn vị');TC.toast(`Đã xuất ${files.length} tệp phụ lục của ${files.length/3} đơn vị`)}
-  }catch(e){TC.toast('Lỗi xuất: '+e.message,1)}};
+  $('#cd27-all',el).onclick=()=>{S.cd27Sel=okKeys.slice();redraw()};
+  $('#cd27-none',el).onclick=()=>{S.cd27Sel=[];redraw()};
+  el.querySelectorAll('.cd-ck').forEach(c=>c.onchange=()=>{const a=new Set(S.cd27Sel);c.checked?a.add(c.value):a.delete(c.value);S.cd27Sel=keys.filter(k=>a.has(k));redraw()});
+  el.querySelectorAll('.cd27m').forEach(b=>b.onclick=()=>{S.cd27Mode=b.dataset.m;try{TC.store.set('cd27mode',b.dataset.m)}catch(e){}redraw()});
+  const run=async ks=>{
+    const files=[],n=ks.length,bad=[],dl=$('#dlres',el);if(dl)dl.innerHTML='';
+    try{
+      for(let i=0;i<n;i++){S.cd27Busy=`Đang tạo ${i+1}/${n}…`;const lab=$('#cd27-n',el);if(lab)lab.textContent=S.cd27Busy;else redraw();
+        const v=D.get(by[ks[i]].xa);if(!v)continue;if(D.check(v.xa).length){bad.push(v.xa);continue}
+        const xa=xaTitle(v.xa),info={xa,nam:y-1},t=JSON.parse(JSON.stringify(v.tables));
+        t.cd.title[0]='PHỤ LỤC CÂN ĐỐI';t.thu.title[0]='PHỤ LỤC DỰ TOÁN THU';t.chi.title[0]='PHỤ LỤC DỰ TOÁN CHI';
+        if(mode==='gop')files.push({name:tdnOne('pl3',xa,y,n)+'.xlsx',blob:await TC.buildXlsxPL3(t)});
+        else{files.push({name:tdnOne('cd',xa,y,n)+'.xlsx',blob:await TC.buildXlsxPL({info,tables:{cd:t.cd}},'cd')});
+          files.push({name:tdnOne('pl',xa,y,n)+'.xlsx',blob:await TC.buildXlsxPL({info,tables:{thu:t.thu}},'thu')});
+          files.push({name:tdnOne('plc',xa,y,n)+'.xlsx',blob:await TC.buildXlsxPL({info,tables:{chi:t.chi}},'chi')})}}
+      if(bad.length)TC.toast('Không xuất xã lệch tổng: '+bad.join(', '),1);
+      if(!files.length){S.cd27Busy='';redraw();return TC.toast('Chưa có tệp nào để xuất',1)}
+      let out;
+      if(files.length===1)out=files[0];
+      else{const z=new JSZip();files.forEach(f=>z.file(f.name,f.blob));out={name:tdnBase(mode==='gop'?'pl3':'cd',y,n)+'.zip',blob:await z.generateAsync({type:'blob',compression:'DEFLATE'})}}
+      S.cd27Busy='';redraw();
+      dlPanel($('#dlres',el),files,out);
+      const r=await TC.download(out.blob,out.name);
+      if(r==='rejected')TC.toast('Không lưu được tệp ở đây, bấm tải lại ở ô màu xanh phía trên',1);
+      else if(r!==false){TC.log('Xuất phụ lục '+y+' từ sheet',n+' xã, '+(mode==='gop'?'mỗi xã 1 tệp 3 sheet':'mỗi phụ lục 1 tệp'));TC.toast(`Đã tạo ${out.name}`)}
+    }catch(e){S.cd27Busy='';redraw();TC.toast('Lỗi xuất: '+e.message,1)}};
+  el.querySelectorAll('[data-one]').forEach(b=>b.onclick=()=>run([b.dataset.one]));
+  const go=$('#cd-go',el);if(go)go.onclick=()=>run(S.cd27Sel.slice());
 }
 function cdView(el){
   if(TC.dt27&&(S.info.nam||2026)+1===TC.dt27.NAM){
