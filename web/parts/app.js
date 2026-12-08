@@ -3597,7 +3597,7 @@ function fromSheet(raw,kind,c,xa,r0,r1){
 function tablesOf(o){
   const raw=R.raw;if(!raw||!o)return null;const t={};
   if(o.thu!=null)t.thu=thuOf(raw,o.thu,o.xa,o.tp);
-  if(o.chi!=null)t.chi=fromSheet(raw,'chi',o.chi,o.xa,4,47);
+  if(o.chi!=null)t.chi=fromSheet(raw,'chi',o.chi,o.xa,4,51);
   if(o.cd!=null)t.cd=fromSheet(raw,'cd',o.cd,o.xa,4,49);
   return t;
 }
@@ -3629,8 +3629,8 @@ TC.dt27={
       R.run=null;
       if(!r){R.err='Không kết nối được máy chủ';return null}
       if(!r.ok){R.err=r.msg||'lỗi máy chủ';document.dispatchEvent(new Event('tc-dt27'));return r}
-      R.err='';const same=R.raw&&JSON.stringify(R.raw.thu)===JSON.stringify(r.thu)&&JSON.stringify(R.raw.chi)===JSON.stringify(r.chi)&&JSON.stringify(R.raw.cd)===JSON.stringify(r.cd);
-      R.raw={at:r.at,url:r.url,thu:r.thu,chi:r.chi,cd:r.cd};R.by=null;
+      R.err='';const same=R.raw&&JSON.stringify(R.raw.thu)===JSON.stringify(r.thu)&&JSON.stringify(R.raw.chi)===JSON.stringify(r.chi)&&JSON.stringify(R.raw.cd)===JSON.stringify(r.cd)&&JSON.stringify(R.raw.tp21||null)===JSON.stringify(r.tp21||null);
+      R.raw={at:r.at,url:r.url,thu:r.thu,chi:r.chi,cd:r.cd,tp21:r.tp21||null};R.by=null;
       try{localStorage.setItem(LS,JSON.stringify(R.raw))}catch(e){}
       document.dispatchEvent(new Event('tc-dt27'));
       return Object.assign({changed:!same},r)})();

@@ -794,7 +794,7 @@ function ohOrAuto_(html, ve) {
 var DT27 = {
   ID: '1O4rT261yapvvvBW57dFWbJbiXX0QSpBs_Y0t-Z4lTRc',
   THU: { ten: 'DT THU 2027', gid: 2027501, rows: 74, cols: 197 },
-  CHI: { ten: 'DT CHI 2027 (21 xã)', gid: 2027603, rows: 49, cols: 24 },
+  CHI: { ten: 'DT CHI 2027 (21 xã)', gid: 2027603, rows: 51, cols: 24 },   // 07/12 H thêm dòng XSKT mầm non, phổ thông... tới dòng 51
   CD: { ten: 'CÂN ĐỐI (21 xã)', gid: 2027604, rows: 49, cols: 24 },
   TP21: { ten: 'Phụ lục DT THU 2027 (21 xã)', gid: -1, rows: 66, cols: 50 }   // H 18:05 07/12: số thu 21 xã lấy trang này làm chuẩn (đã chỉnh ±1 khớp Mẫu 30)
 };
@@ -826,7 +826,7 @@ function dt27Check_(thu, chi, cd) {
 }
 function dt27_(q) {
   need_(q);
-  var cache = CacheService.getScriptCache(), key = 'dt27v2';
+  var cache = CacheService.getScriptCache(), key = 'dt27v3';
   if (!q.force) {
     var n = +(cache.get(key + ':n') || 0);
     if (n > 0) { var parts = []; for (var i = 0; i < n; i++) { var p = cache.get(key + ':' + i); if (p === null) { parts = null; break; } parts.push(p); } if (parts) { var o = JSON.parse(parts.join('')); o.tuCache = true; return o; } }
