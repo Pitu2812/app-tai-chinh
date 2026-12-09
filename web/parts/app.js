@@ -3679,6 +3679,9 @@ function tp21Over(rows,g,c){
   if(src.length!==dst.length)return false;
   for(let i=0;i<dst.length;i++){const a=String(src[i][1]).replace(/\s+/g,' ').trim().slice(0,8).toLowerCase(),b=dst[i].name.slice(0,8).toLowerCase();if(a!==b&&!/^(- xã|- tỉnh|bao gồm)/.test(b))return false}
   dst.forEach((r,i)=>{r.v=[num(src[i][c]),num(src[i][c+1])]});
+  /* phí: trang 21 xã có TW, Xã, Xã (bỏ dòng Tỉnh, H chốt 03/12); mẫu PL V có TW, Tỉnh, Xã. Đưa số phí xã về dòng "- Xã", dòng "- Tỉnh" trống (KK02-01 09/12) */
+  for(let i=0;i+1<dst.length;i++){const a=String(src[i][1]||'').replace(/\s+/g,' ').trim().toLowerCase(),b2=String(src[i+1][1]||'').replace(/\s+/g,' ').trim().toLowerCase();
+    if(/^- tỉnh/i.test(dst[i].name)&&/^- xã/i.test(dst[i+1].name)&&a==='- xã'&&b2==='- xã'){const t=dst[i].v;dst[i].v=dst[i+1].v;dst[i+1].v=t}}
   rows.forEach((r,i)=>{if(/^Trong đó/i.test(r.name)&&i>0){const p=rows[i-1].v;r.v=[p[0]==null&&p[1]==null?r.v[0]:(p[0]||0)-(p[1]||0),r.v[1]]}});
   return true;
 }
