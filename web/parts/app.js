@@ -817,6 +817,7 @@ TC.hierF=function(rows,nk,val,ref,blank){ /* blank: ô tổng chưa có số mà
   const sumF=(ks,k)=>ks.length===1?ref(ks[0],k):`SUM(${ks.map(j=>ref(j,k)).join(',')})`;
   const fit=(i,ks,k)=>{const v=val(i,k);if(!ks.length)return null;
     if(!num(v))return blank&&ks.length>1&&!/^trong đó/i.test(String((rows[i+1]||{}).name||'').trim())&&ks.every(j=>!num(val(j,k)))?sumF(ks,k):null; /* "Trong đó" là liệt kê một phần, không cộng */let t=0,has=false;ks.forEach(j=>{const x=val(j,k);if(num(x)){t+=x;has=true}});
+    if(!has&&v===0&&blank&&ks.length>1)return sumF(ks,k); /* ô tổng bằng 0, các dòng con trống: vẫn ghi công thức (ra 0) */
     return has&&Math.abs(t-v)<=0.5?sumF(ks,k):null};
   const kidsOf=i=>{const lv=L[i],sc=[];for(let j=i+1;j<n;j++){if(L[j]===99)continue;if(L[j]<=lv)break;sc.push(j)}
     if(!sc.length)return [];const m=Math.min(...sc.map(j=>L[j]));return sc.filter(j=>L[j]===m)};
@@ -1304,6 +1305,29 @@ TC.tdToPL=function(rows,inp,info){
   sk.title[2]=String(info.xa||'').toUpperCase();
   return sk;
 };
+/* Phần Trung ương = thu NSNN − thu NSĐP (H duyệt 09/12/2026: "để khớp số trong mọi hoàn cảnh").
+   - Dòng "Trong đó: điều tiết NS Trung ương": cột NSNN = NSNN − NSĐP của dòng ngay trên.
+   - Dòng "Bao gồm: - Trung ương" (phí, thu khác) và "- Cơ quan Trung ương cấp phép": = NSNN − NSĐP của dòng mục cha; ô NSNN dòng cha giữ số (không cộng các dòng con, tránh vòng lặp).
+   Chỉ ghi công thức khi công thức ra đúng số đang có. */
+function tuF(rows,HF){const num=v=>typeof v==='number'&&isFinite(v),ok=(a,b,v)=>num(v)&&Math.abs((num(a)?a:0)-(num(b)?b:0)-v)<=0.5&&(num(a)||num(b));
+  rows.forEach((x,i)=>{const n=String(x.name||'').trim();
+    if(/^Trong đó:?\s*-?\s*Điều tiết NS Trung ương/i.test(n)&&i>0){const p=rows[i-1].v;if(ok(p[0],p[1],x.v[0]))HF[i+',0']=`C${8+i}-D${8+i}`;return}
+    if(/Trung ương/i.test(n)&&(/^Bao gồm/i.test(n)||/^-\s*Cơ quan Trung ương cấp phép/i.test(n))){
+      let j=i-1;while(j>=0&&!/^\d+$/.test(String(rows[j].stt||'').trim()))j--;
+      if(j<0||i-j>3)return;const p=rows[j].v;
+      if(ok(p[0],p[1],x.v[0])&&num(p[0])){HF[i+',0']=`C${9+j}-D${9+j}`;delete HF[j+',0']}}
+  })}
+/* PL VI, VII (1 cột số): thêm công thức cho các ô tổng mà cách tính theo cấp chưa nhận ra (H duyệt 09/12/2026). Chỉ ghi khi ra đúng số.
+   - Dòng có số thứ tự mà các dòng ngay dưới không có số thứ tự (ví dụ "Nguồn thu XSKT" và các đề án, "Chi thường xuyên" và dòng người có công): cộng các dòng đó.
+   - Dòng "*" (chi đầu tư phát triển) và "**" (chi thường xuyên): cộng các dòng cùng tên trong phần đó. */
+function subF(rows,HF){const num=v=>typeof v==='number'&&isFinite(v),N=s=>String(s||'').replace(/\s+/g,' ').trim(),n=rows.length,L=rows.map(r=>hLevel(r.stt,r.name)),v=i=>rows[i].v[0],R=i=>'C'+(9+i);
+  const put=(i,ks)=>{if(HF[i+',0']||!ks.length||!num(v(i)))return;let t=0;ks.forEach(j=>{if(num(v(j)))t+=v(j)});if(Math.abs(t-v(i))>0.5)return;HF[i+',0']=ks.length===1?R(ks[0]):ks.length<=3?ks.map(R).join('+'):`SUM(${ks.map(R).join(',')})`};
+  for(let i=0;i<n;i++){const st=N(rows[i].stt);
+    if(st&&!/^\*+$/.test(st)&&L[i]<99){const ks=[];for(let j=i+1;j<n&&!N(rows[j].stt)&&!/^Trong đó/i.test(N(rows[j].name));j++)ks.push(j);if(ks.length)put(i,ks)}
+    if(/^\*{1,2}$/.test(st)){let h=i-1;while(h>=0&&(/^\*+$/.test(N(rows[h].stt))||L[h]>=99))h--;if(h<0)continue;
+      const re=st==='*'?/^chi (đầu tư phát triển|ĐTPT)$/i:/^chi (thường xuyên|SN|sự nghiệp)$/i,ks=[];
+      for(let j=h+1;j<n;j++){if(L[j]<=L[h]&&L[j]<99)break;if(/^\*+$/.test(N(rows[j].stt)))continue;if(re.test(N(rows[j].name)))ks.push(j)}
+      put(i,ks)}}}
 function sheetPL(st,t,name){
   const lc=2+t.heads.length,sh=new Sheet(name,st);sh.orient='portrait';sh.widths=lc===4?[5.3,54,16.7,14]:[5.3,54,18];
   const T={sz:14,b:1,h:'center',wrap:1};
@@ -1315,6 +1339,8 @@ function sheetPL(st,t,name){
   sh.set(8,1,'A',H);sh.set(8,2,'B',H);t.heads.forEach((_,k)=>sh.set(8,3+k,String(k+1),H));
   let r=9;
   const HF=TC.hierF(t.rows,t.heads.length,(i,k)=>t.rows[i].v[k],(i,k)=>colName(3+k)+(9+i),true); /* ô tổng ghi công thức cộng các dòng con */
+  if(t.heads.length===2)tuF(t.rows,HF);
+  if(t.heads.length===1)subF(t.rows,HF);
   t.rows.forEach((x,i)=>{
     const B={b:x.b?1:0,i:x.i?1:0,sz:12,bd:'data',wrap:1};
     sh.set(r,1,x.stt,Object.assign({h:'center'},B));sh.set(r,2,x.name,B);
@@ -1336,12 +1362,58 @@ TC.buildXlsxPL=async function(arg,kind){
 
 /* một xã một tệp, 3 sheet PL V, VI, VII (H duyệt 10:02 08/12); mỗi sheet giữ đúng mẫu như tệp lẻ */
 TC.buildXlsxPL3=async function(tables){
-  const st=new Styles(),sh=[];
-  if(tables.thu)sh.push(sheetPL(st,tables.thu,'PL V Thu'));
-  if(tables.chi)sh.push(sheetPL(st,tables.chi,'PL VI Chi'));
-  if(tables.cd)sh.push(sheetPL(st,tables.cd,'PL VII Can doi'));
+  const st=new Styles(),sh=[];let a,b,c;
+  if(tables.thu)sh.push(a=sheetPL(st,tables.thu,'PL V Thu'));
+  if(tables.chi)sh.push(b=sheetPL(st,tables.chi,'PL VI Chi'));
+  if(tables.cd)sh.push(c=sheetPL(st,tables.cd,'PL VII Can doi'));
+  if(a&&b&&c)linkCD(tables,a,b,c);
   return pack(sh,st);
 };
+/* tệp 3 sheet: ô số gõ của PL VII nối sang PL V, PL VI (H duyệt 09/12/2026). Chỉ nối khi đúng tên dòng, đúng phần, và ra đúng số. */
+function linkCD(T,sa,sb,sc){
+  const num=v=>typeof v==='number'&&isFinite(v),N=s=>String(s||'').replace(/\s+/g,' ').trim(),cell=(sh,i)=>sh.cells[(9+i)+',3'];
+  const region=(rows,map)=>{let g='';return rows.map(r=>{const t=N(r.stt);if(map[g+'>'+t])g=map[g+'>'+t];else if(map['>'+t]&&(t!=='I'&&t!=='II'))g=map['>'+t];return g})};
+  const gC=region(T.cd.rows,{'>A':'A','>B':'B','>B.1':'B.1','>B.2':'B.2','B.2>I':'NSTW','NSTW>II':'NST','>B.3':'B.3','>C':'C'});
+  const gV=region(T.chi.rows,{'>A':'A','>B':'B','>B.1':'NSTW','>B.2':'NST'});
+  const vv=(t,i)=>t.rows[i].v[0];
+  const findV=(g,re,stt)=>T.chi.rows.findIndex((r,i)=>gV[i]===g&&re.test(N(r.name))&&(!stt||N(r.stt)===stt));
+  const findC=(g,re,stt)=>T.cd.rows.findIndex((r,i)=>gC[i]===g&&re.test(N(r.name))&&(!stt||N(r.stt)===stt));
+  const VI="'PL VI Chi'!C",V="'PL V Thu'!D";
+  /* PL V: dòng chi tiết có số NSĐP (không phải dòng tổng, không phải "Trong đó") */
+  const tr=T.thu.rows,isLeaf=i=>num(tr[i].v[1])&&!/^Trong đó/i.test(N(tr[i].name))&&!(sa.cells[(9+i)+',4']||{}).f;
+  const PC=/giá trị gia tăng|thu nhập doanh nghiệp|tiêu thụ đặc biệt|thu nhập cá nhân|bảo vệ môi trường|thuê đất|tiền sử dụng đất/i;
+  const leaves=f=>tr.map((r,i)=>i).filter(i=>isLeaf(i)&&f(N(tr[i].name)));
+  const L=[
+    ['A',/^Thu NSĐP hưởng 100%/i,()=>leaves(n=>!PC.test(n)).map(i=>V+(9+i))],
+    ['A',/^Thu NSĐP hưởng từ các khoản thu phân chia/i,()=>leaves(n=>PC.test(n)).map(i=>V+(9+i))],
+    ['B.1',/^Chi đầu tư phát triển$/i,()=>[VI+(9+findV('A',/^chi đầu tư phát triển$/i))]],
+    ['B.1',/^Chi thường xuyên$/i,()=>[VI+(9+findV('A',/^chi thường xuyên$/i))]],
+    ['B.1',/^Dự phòng ngân sách$/i,()=>[VI+(9+findV('A',/^dự phòng ngân sách$/i))]],
+    ['B.1',/^Chi tạo nguồn/i,()=>[VI+(9+findV('A',/^chi tạo nguồn/i))]],
+    ['NSTW',/^Chi các chương trình mục tiêu quốc gia$/i,()=>[VI+(9+findV('NSTW',/^chi ctmtqg$/i))]],
+    ['NSTW',/^Kinh phí thực hiện chính sách/i,()=>[VI+(9+findV('NSTW',/^chi thường xuyên$/i,'II.2'))]],
+    ['NSTW',/^Chi đầu tư phát triển$/i,()=>[VI+(9+findV('NSTW',/^chi đầu tư phát triển$/i,'II.1'))],'1'],
+    ['NST',/^Nguồn vốn tập trung/i,()=>[VI+(9+findV('NST',/^nguồn vốn tập trung/i))]],
+    ['NST',/^Nguồn thu tiền sử dụng đất/i,()=>[VI+(9+findV('NST',/^nguồn thu tiền sử dụng đất/i))]],
+    ['NST',/^Chi đầu tư giao thông/i,()=>[VI+(9+findV('NST',/^chi đầu tư giao thông/i))]],
+    ['NST',/^Nguồn thu XSKT/i,()=>[VI+(9+findV('NST',/^nguồn thu xskt/i))]],
+    ['NST',/02 Đề án Giáo dục/i,()=>[VI+(9+findV('NST',/mầm non/i)),VI+(9+findV('NST',/phổ thông/i))]],
+    ['NST',/di tích/i,()=>[VI+(9+findV('NST',/di tích/i))]],
+    ['NST',/nông thôn mới|NTM/i,()=>[VI+(9+findV('NST',/nông thôn mới|NTM/i))]],
+    ['NST',/^Chi thường xuyên$/i,()=>[VI+(9+findV('NST',/^chi thường xuyên$/i,'II'))],'II.2'],
+    ['A',/^Vốn đầu tư phát triển$/i,()=>['C'+(9+findC('B.2',/^chi đầu tư phát triển$/i,'*'))]],
+    ['A',/^Vốn sự nghiệp$/i,()=>['C'+(9+findC('B.2',/^chi thường xuyên$/i,'**'))]],
+    ['A',/^BSCMT vốn CTMTQG$/i,()=>['C'+(9+findC('NSTW',/^chi các chương trình mục tiêu quốc gia$/i))]]];
+  /* giá trị ô được nối tới, để chỉ ghi công thức khi ra đúng số */
+  const valOf=ref=>{const m=/^(?:'(PL V Thu|PL VI Chi)'!)?([CD])(\d+)$/.exec(ref);if(!m||/C8$|C-?\d*NaN/.test(ref))return null;const i=+m[3]-9;if(i<0)return null;
+    const t=m[1]==='PL V Thu'?T.thu:m[1]==='PL VI Chi'?T.chi:T.cd;const r=t.rows[i];if(!r)return null;const x=r.v[m[2]==='D'?1:0];return num(x)?x:0};
+  T.cd.rows.forEach((r,i)=>{const c=cell(sc,i);if(!c||c.f||!num(r.v[0]))return;
+    const e=L.find(x=>x[0]===gC[i]&&x[1].test(N(r.name))&&(!x[3]||N(r.stt)===x[3]));if(!e)return;
+    const refs=e[2]();if(!refs.length||refs.some(x=>/NaN|[CD]8$|[CD]-/.test(x)))return;
+    const sum=refs.reduce((t,x)=>{const v=valOf(x);return t==null||v==null?null:t+v},0);
+    if(sum==null||Math.abs(sum-r.v[0])>0.5)return;
+    c.f=refs.length===1?refs[0]:refs.length<=3?refs.join('+'):'SUM('+refs.join(',')+')'});
+}
 /* bảng thu theo khung phụ lục V dựng từ bảng Tỷ lệ phân cấp: col 0 = dự toán năm nay, 2 = ước thực hiện, 4 = dự toán năm sau (dùng khi kho chưa có phụ lục V) */
 TC.plFromPC=function(pc,xaName,col){
   const r=pc&&pc.xa[TC.normXa(xaName)];if(!r)return null;
@@ -2472,11 +2544,11 @@ function tdColChips(info){
 /* tên tệp xuất do người dùng sửa. Ô 1 = tên chung: là tên tệp .zip hoặc tệp gộp, và là phần đầu tên từng tệp trong zip (nối thêm tên xã).
    Ô 2 (có thể để trống) = tên riêng cho từng tệp trong zip; trống thì lấy tên chung + tên xã. Dùng {xa} {nam} {n} để chèn tên xã, năm, số đơn vị. Lưu trên máy. */
 let tnOpen=false;
-const TDN_DEF={xls:['Thao luan du toan thu {nam}',''],pl:['Phu luc du toan thu {nam}',''],xlc:['Thao luan du toan chi {nam}',''],plc:['Phu luc du toan chi {nam}',''],cd:['Phu luc can doi du toan {nam}',''],pl3:['Phu luc du toan {nam}','']};
+const TDN_DEF={xls:['Thao luan du toan thu {nam}',''],pl:['Phu luc du toan thu {nam}',''],xlc:['Thao luan du toan chi {nam}',''],plc:['Phu luc du toan chi {nam}',''],cd:['Phu luc can doi du toan {nam}',''],pl3:['Phu luc du toan {nam}',''],giao:['Giao du toan {nam}','']};
 const tdnGet=()=>{let v=null;try{v=TC.store.get('tdnames2',null);
   if(!v){const o=TC.store.get('tdnames',null);if(o){const m=k=>{const q=o[k];if(!q)return null;const dz=k==='xls'?'Thao luan du toan thu {n} don vi {nam}':'Phu luc V du toan thu {n} don vi {nam}';const di=k==='xls'?'Thao luan du toan thu {xa} {nam}':'Phu luc V du toan thu {xa} {nam}';return [q[1]&&q[1]!==dz?q[1]:TDN_DEF[k][0],q[0]&&q[0]!==di?q[0]:'']};v={xls:m('xls'),pl:m('pl')}}}}catch(e){}
   if(v&&v.pl&&v.pl[0]==='Phu luc V du toan thu {nam}')v.pl[0]=TDN_DEF.pl[0];
-  return {xls:(v&&v.xls)||TDN_DEF.xls.slice(),pl:(v&&v.pl)||TDN_DEF.pl.slice(),xlc:(v&&v.xlc)||TDN_DEF.xlc.slice(),plc:(v&&v.plc)||TDN_DEF.plc.slice(),cd:(v&&v.cd)||TDN_DEF.cd.slice(),pl3:(v&&v.pl3)||TDN_DEF.pl3.slice()}};
+  return {xls:(v&&v.xls)||TDN_DEF.xls.slice(),pl:(v&&v.pl)||TDN_DEF.pl.slice(),xlc:(v&&v.xlc)||TDN_DEF.xlc.slice(),plc:(v&&v.plc)||TDN_DEF.plc.slice(),cd:(v&&v.cd)||TDN_DEF.cd.slice(),pl3:(v&&v.pl3)||TDN_DEF.pl3.slice(),giao:(v&&v.giao)||TDN_DEF.giao.slice()}};
 const tdnClean=t=>String(t).replace(/[\\/:*?"<>|]/g,'').replace(/\s+/g,' ').trim();
 const tdnFill=(t,xa,nam,n)=>tdnClean(String(t).replace(/\{xa\}/gi,xa||'').replace(/\{nam\}/gi,nam).replace(/\{n\}/gi,n))||'Bao cao';
 /* tên chung (zip hoặc tệp gộp) */
@@ -2487,7 +2559,7 @@ const tdnOne=(k,xa,nam,n)=>{const v=tdnGet()[k],own=tdnClean(v[1]||'');
   if(/\{xa\}/i.test(v[0]))return tdnFill(v[0],xa,nam,n);
   return tdnFill(v[0],'',nam,n)+' '+tdnClean(xa)};
 function tdNameBox(nam,kd){
-  kd=kd||'';const K=kd==='p3'?['pl3']:kd==='p'?['cd','pl','plc']:kd?['xlc']:['xls'],LB=kd==='p3'?['Đặt tên tệp gộp 3 phụ lục (mỗi xã 1 tệp)']:kd==='p'?['Đặt tên Phụ lục cân đối','Đặt tên Phụ lục dự toán thu','Đặt tên Phụ lục dự toán chi']:kd?['Đặt tên báo cáo thảo luận chi']:['Đặt tên báo cáo thảo luận thu'];
+  kd=kd||'';const K=kd==='g'?['giao']:kd==='p3'?['pl3']:kd==='p'?['cd','pl','plc']:kd?['xlc']:['xls'],LB=kd==='g'?['Đặt tên tệp mẫu giao dự toán (mỗi xã 1 tệp)']:kd==='p3'?['Đặt tên tệp gộp 3 phụ lục (mỗi xã 1 tệp)']:kd==='p'?['Đặt tên Phụ lục cân đối','Đặt tên Phụ lục dự toán thu','Đặt tên Phụ lục dự toán chi']:kd?['Đặt tên báo cáo thảo luận chi']:['Đặt tên báo cáo thảo luận thu'];
   const v=tdnGet(),row=(k,lab)=>`<div class="tdnm"><b>${lab}</b><label>Tên chung (tên tệp .zip hoặc tệp gộp) <input type="text" data-tn="${k}" data-i="0" value="${esc(v[k][0])}"></label><label>Tên riêng mỗi xã trong zip (trống thì là tên chung + tên xã) <input type="text" data-tn="${k}" data-i="1" value="${esc(v[k][1])}"></label></div>`;
   return `<div class="tdnames${tnOpen?'':' shut'}"><div class="tdnh"><button class="btn sm" id="tn-tg${kd}" aria-expanded="${tnOpen}">Tên tệp khi xuất ${tnOpen?'▴':'▾'}</button>${TC.tip(`Tên tệp khi xuất. Ví dụ tên chung "Dự thảo_DT ${nam+1}" thì tệp zip là "Dự thảo_DT ${nam+1}.zip" và bên trong là "Dự thảo_DT ${nam+1} Xã Bến Lức.xlsx", ... Có thể dùng <b>{xa}</b> (tên xã), <b>{nam}</b> (năm ${nam+1}), <b>{n}</b> (số đơn vị).`)}</div><div id="tn-body${kd}" ${tnOpen?'':'hidden'}>${K.map((k,i)=>row(k,LB[i])).join('')}<button class="btn sm" id="tn-def${kd}">Khôi phục tên mặc định</button></div></div>`}
 function bindTdName(o,nam,kd){
@@ -2706,31 +2778,37 @@ function cd27View(el){
   const okKeys=keys.filter(k=>!chkOf[k].length);
   const sel=new Set((S.cd27Sel||[]).filter(k=>okKeys.includes(k)));S.cd27Sel=[...sel];
   let mode=S.cd27Mode||TC.store.get('cd27mode','gop');if(mode!=='gop'&&mode!=='le')mode='gop';S.cd27Mode=mode;
+  /* mẫu xuất (H duyệt 10:55 09/12): 'pl' = Phụ lục V, VI, VII như cũ; 'giao' = mẫu giao dự toán Giao.Thu, Giao.Chi, CĐ. */
+  let tpl=S.cd27Tpl||TC.store.get('cd27tpl','pl');if(tpl!=='pl'&&tpl!=='giao')tpl='pl';S.cd27Tpl=tpl;const kd=tpl==='giao'?'g':mode==='gop'?'p3':'p';
   const y=D.NAM,busy=!!S.cd27Busy;
-  const what=n=>!n?'Chưa chọn xã nào':mode==='gop'?(n===1?'1 tệp Excel gồm 3 sheet (PL V, VI, VII)':`1 tệp .zip gồm ${n} tệp Excel, mỗi tệp 3 sheet`):`1 tệp .zip gồm ${n*3} tệp Excel (mỗi xã 3 tệp)`;
+  const what=n=>!n?'Chưa chọn xã nào':tpl==='giao'?(n===1?'1 tệp Excel mẫu giao dự toán gồm 3 sheet (Giao.Thu, Giao.Chi, CĐ.)':`1 tệp .zip gồm ${n} tệp Excel mẫu giao dự toán, mỗi tệp 3 sheet`):mode==='gop'?(n===1?'1 tệp Excel gồm 3 sheet (PL V, VI, VII)':`1 tệp .zip gồm ${n} tệp Excel, mỗi tệp 3 sheet`):`1 tệp .zip gồm ${n*3} tệp Excel (mỗi xã 3 tệp)`;
   const rowOf=k=>{const v=by[k],c=chkOf[k];
     return `<tr data-k="${esc(k)}"><td><input type="checkbox" class="cd-ck" value="${esc(k)}" ${sel.has(k)?'checked':''} ${c.length||busy?'disabled':''} aria-label="Chọn ${esc(xaTitle(v.xa))}" style="width:auto;min-height:0"></td><td class="nm"><b>${esc(xaTitle(v.xa))}</b><small>dự toán năm ${y}</small></td>
      <td><span class="chip ok"><span class="cdot"></span>Có từ sheet</span></td>
      <td>${c.length?`<span class="chip no"><span class="cdot"></span>Lệch</span><small class="bad-t" style="display:block">${esc(c.join('; '))}</small>`:'<span class="chip ok"><span class="cdot"></span>Khớp</span>'}</td>
      <td class="ra"><button class="btn sm" data-one="${esc(k)}" ${c.length||busy?'disabled':''} title="Tải riêng ${esc(xaTitle(v.xa))}">⬇ Tải</button></td></tr>`};
   const card=(m,t,d,ex)=>`<button type="button" class="cd27m${mode===m?' on':''}" data-m="${m}" role="radio" aria-checked="${mode===m}" ${busy?'disabled':''}><b>${mode===m?'◉':'○'} ${t}</b><span>${d}</span><small>${ex}</small></button>`;
+  const tcard=(m,t,d,ex)=>`<button type="button" class="cd27m cd27t${tpl===m?' on':''}" data-t="${m}" role="radio" aria-checked="${tpl===m}" ${busy?'disabled':''}><b>${tpl===m?'◉':'○'} ${t}</b><span>${d}</span><small>${ex}</small></button>`;
   el.innerHTML=`<style>.cd27m{font:inherit;text-align:left;display:flex;flex-direction:column;gap:4px;padding:12px 14px;border:2px solid var(--ln);border-radius:12px;background:var(--sf);color:var(--tx);cursor:pointer;min-height:96px}.cd27m.on{border-color:var(--ac);background:var(--acs);box-shadow:0 0 0 3px var(--acring)}.cd27m small{color:var(--mut)}.cd27g{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;margin:6px 0 10px}
   .cd27bar{position:sticky;bottom:0;z-index:30;display:flex;flex-wrap:wrap;align-items:center;gap:10px;justify-content:space-between;margin-top:12px;padding:12px 16px;background:var(--sf);border:2px solid var(--ac);border-radius:12px;box-shadow:0 -4px 16px rgba(15,23,42,.08)}.cd27bar .muted{display:block;font-size:13px}</style>
   <div class="card"><div class="step hdp" style="flex-wrap:wrap;gap:8px"><b>1</b><h2 style="margin:0">Chọn xã xuất phụ lục năm ${y}</h2>${TC.tip('Số lấy thẳng từ Google Sheet "Dự toán thu chi năm '+y+'": Phụ lục V theo trang Phụ lục DT THU (21 xã), Phụ lục VI theo trang DT CHI (21 xã), Phụ lục VII theo trang CÂN ĐỐI (21 xã). Muốn sửa số thì sửa trên sheet rồi bấm Làm mới. Kiểm tra: tổng thu NSĐP khớp, tổng chi VI bằng VII, tổng nguồn VII bằng tổng chi; xã lệch thì không xuất được.')}
     <span style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap"><button class="btn sm" id="cd27-all" ${busy||!okKeys.length?'disabled':''}>Chọn ${okKeys.length} xã khớp</button><button class="btn sm" id="cd27-none" ${busy||!sel.size?'disabled':''}>Bỏ chọn</button><button class="btn sm" id="cd27-r" ${busy?'disabled':''}>⟳ Làm mới số từ sheet</button></span></div>
    <div class="muted" style="margin:-4px 0 8px">Số đọc lúc ${esc(D.at()||'–')}${okKeys.length<keys.length?` · <span class="bad-t">${keys.length-okKeys.length} xã lệch tổng, không xuất được</span>`:''}</div>
    ${keys.length?`<div class="wrap"><table class="itab"><tr><th style="width:36px"></th><th>Đơn vị</th><th>Phụ lục V (thu)</th><th>Kiểm tra V, VI, VII</th><th class="ra">Tải lẻ</th></tr>${keys.map(rowOf).join('')}</table></div>`:`<p class="muted">Chưa đọc được sheet dự toán ${y}.${D.err()?' '+esc(D.err()):''}</p>`}</div>
-  <div class="card" style="margin-top:12px"><div class="step hdp"><b>2</b><h2 style="margin:0">Cách đóng gói tệp</h2>${TC.tip('Mẫu từng phụ lục giữ nguyên, chỉ khác cách gói tệp. App nhớ lựa chọn lần gần nhất.')}</div>
-   <div class="cd27g" role="radiogroup" aria-label="Cách đóng gói">${card('gop','Mỗi xã 1 tệp, 3 sheet','Một tệp Excel cho mỗi xã, gồm 3 sheet: PL V Thu, PL VI Chi, PL VII Cân đối.','1 xã: tải thẳng 1 tệp .xlsx · nhiều xã: 1 tệp .zip')}${card('le','Mỗi phụ lục 1 tệp riêng','Mỗi xã 3 tệp Excel riêng: Phụ lục cân đối, Phụ lục dự toán thu, Phụ lục dự toán chi.','Luôn gói 1 tệp .zip')}</div>
-   <div id="tn-box${mode==='gop'?'p3':'p'}">${tdNameBox(y-1,mode==='gop'?'p3':'p')}</div><div id="dlres"></div>
+  <div class="card" style="margin-top:12px"><div class="step hdp"><b>2</b><h2 style="margin:0">Chọn mẫu và cách đóng gói</h2>${TC.tip('Hai mẫu cùng lấy số từ sheet, ô tổng là công thức. Mẫu giao dự toán theo đúng tệp mẫu của bạn: NSĐP = ROUND(NSNN × tỷ lệ), ô bạn chỉnh ±1 trên sheet ghi ROUND(...)±1 và tô vàng, phần Trung ương = thu NSNN − thu NSĐP, cột tỷ lệ E để ẩn. App tự tính lại mọi công thức và so với sheet trước khi tải, lệch thì không xuất. App nhớ lựa chọn lần gần nhất.')}</div>
+   <div class="muted" style="margin:0 0 4px"><b>Mẫu</b></div>
+   <div class="cd27g" role="radiogroup" aria-label="Chọn mẫu">${tcard('pl','Mẫu phụ lục V, VI, VII','Phụ lục dự toán thu, chi, cân đối như các bản trước.','Giữ nguyên khung mẫu cũ')}${tcard('giao','Mẫu giao dự toán','Giao.Thu, Giao.Chi, CĐ. theo tệp mẫu giao dự toán; 3 sheet nối công thức với nhau.','Mỗi xã 1 tệp 3 sheet · nhiều xã: 1 tệp .zip')}</div>
+   ${tpl==='pl'?`<div class="muted" style="margin:8px 0 4px"><b>Cách đóng gói</b></div><div class="cd27g" role="radiogroup" aria-label="Cách đóng gói">${card('gop','Mỗi xã 1 tệp, 3 sheet','Một tệp Excel cho mỗi xã, gồm 3 sheet: PL V Thu, PL VI Chi, PL VII Cân đối.','1 xã: tải thẳng 1 tệp .xlsx · nhiều xã: 1 tệp .zip')}${card('le','Mỗi phụ lục 1 tệp riêng','Mỗi xã 3 tệp Excel riêng: Phụ lục cân đối, Phụ lục dự toán thu, Phụ lục dự toán chi.','Luôn gói 1 tệp .zip')}</div>`:''}
+   <div id="tn-box${kd}">${tdNameBox(y-1,kd)}</div><div id="dlres"></div>
    <div class="cd27bar" role="region" aria-label="Tải về"><div><b id="cd27-n">${busy?esc(S.cd27Busy):`Đã chọn ${sel.size}/${okKeys.length} xã`}</b><span class="muted">Sẽ tải: ${what(sel.size)}</span></div><button class="btn pri" id="cd-go" ${sel.size&&!busy?'':'disabled'}>⬇ Tải về${sel.size?` (${sel.size} xã)`:''}</button></div></div>`;
-  bindTdName(el,y-1,mode==='gop'?'p3':'p');
+  bindTdName(el,y-1,kd);
   const redraw=()=>cdView(el);
   $('#cd27-r',el).onclick=async e=>{e.target.disabled=true;e.target.textContent='Đang đọc sheet…';const r=await D.load(true);TC.toast(r&&r.ok?(r.changed?'Đã lấy số mới từ sheet':'Số trên sheet chưa đổi'):'Chưa đọc được sheet: '+((r&&r.msg)||D.err()),!(r&&r.ok));redraw()};
   $('#cd27-all',el).onclick=()=>{S.cd27Sel=okKeys.slice();redraw()};
   $('#cd27-none',el).onclick=()=>{S.cd27Sel=[];redraw()};
   el.querySelectorAll('.cd-ck').forEach(c=>c.onchange=()=>{const a=new Set(S.cd27Sel);c.checked?a.add(c.value):a.delete(c.value);S.cd27Sel=keys.filter(k=>a.has(k));redraw()});
-  el.querySelectorAll('.cd27m').forEach(b=>b.onclick=()=>{S.cd27Mode=b.dataset.m;try{TC.store.set('cd27mode',b.dataset.m)}catch(e){}redraw()});
+  el.querySelectorAll('.cd27m[data-m]').forEach(b=>b.onclick=()=>{S.cd27Mode=b.dataset.m;try{TC.store.set('cd27mode',b.dataset.m)}catch(e){}redraw()});
+  el.querySelectorAll('.cd27t').forEach(b=>b.onclick=()=>{S.cd27Tpl=b.dataset.t;try{TC.store.set('cd27tpl',b.dataset.t)}catch(e){}redraw()});
   const run=async ks=>{
     const files=[],n=ks.length,bad=[],dl=$('#dlres',el);if(dl)dl.innerHTML='';
     try{
@@ -2738,20 +2816,21 @@ function cd27View(el){
         const v=D.get(by[ks[i]].xa);if(!v)continue;if(D.check(v.xa).length){bad.push(v.xa);continue}
         const xa=xaTitle(v.xa),info={xa,nam:y-1},t=JSON.parse(JSON.stringify(v.tables));
         t.cd.title[0]='PHỤ LỤC CÂN ĐỐI';t.thu.title[0]='PHỤ LỤC DỰ TOÁN THU';t.chi.title[0]='PHỤ LỤC DỰ TOÁN CHI';
-        if(mode==='gop')files.push({name:tdnOne('pl3',xa,y,n)+'.xlsx',blob:await TC.buildXlsxPL3(t)});
+        if(tpl==='giao'){const g=await TC.giao.build(D.src(v.xa));if(g.bad.length){bad.push(xa+' ('+g.bad.slice(0,2).join('; ')+')');continue}files.push({name:tdnOne('giao',xa,y,n)+'.xlsx',blob:g.blob})}
+        else if(mode==='gop')files.push({name:tdnOne('pl3',xa,y,n)+'.xlsx',blob:await TC.buildXlsxPL3(t)});
         else{files.push({name:tdnOne('cd',xa,y,n)+'.xlsx',blob:await TC.buildXlsxPL({info,tables:{cd:t.cd}},'cd')});
           files.push({name:tdnOne('pl',xa,y,n)+'.xlsx',blob:await TC.buildXlsxPL({info,tables:{thu:t.thu}},'thu')});
           files.push({name:tdnOne('plc',xa,y,n)+'.xlsx',blob:await TC.buildXlsxPL({info,tables:{chi:t.chi}},'chi')})}}
-      if(bad.length)TC.toast('Không xuất xã lệch tổng: '+bad.join(', '),1);
+      if(bad.length)TC.toast('Không xuất xã lệch số: '+bad.join(', '),1);
       if(!files.length){S.cd27Busy='';redraw();return TC.toast('Chưa có tệp nào để xuất',1)}
       let out;
       if(files.length===1)out=files[0];
-      else{const z=new JSZip();files.forEach(f=>z.file(f.name,f.blob));out={name:tdnBase(mode==='gop'?'pl3':'cd',y,n)+'.zip',blob:await z.generateAsync({type:'blob',compression:'DEFLATE'})}}
+      else{const z=new JSZip();files.forEach(f=>z.file(f.name,f.blob));out={name:tdnBase(tpl==='giao'?'giao':mode==='gop'?'pl3':'cd',y,n)+'.zip',blob:await z.generateAsync({type:'blob',compression:'DEFLATE'})}}
       S.cd27Busy='';redraw();
       dlPanel($('#dlres',el),files,out);
       const r=await TC.download(out.blob,out.name);
       if(r==='rejected')TC.toast('Không lưu được tệp ở đây, bấm tải lại ở ô màu xanh phía trên',1);
-      else if(r!==false){TC.log('Xuất phụ lục '+y+' từ sheet',n+' xã, '+(mode==='gop'?'mỗi xã 1 tệp 3 sheet':'mỗi phụ lục 1 tệp'));TC.toast(`Đã tạo ${out.name}`)}
+      else if(r!==false){TC.log('Xuất phụ lục '+y+' từ sheet',n+' xã, '+(tpl==='giao'?'mẫu giao dự toán':mode==='gop'?'mỗi xã 1 tệp 3 sheet':'mỗi phụ lục 1 tệp'));TC.toast(`Đã tạo ${out.name}`)}
     }catch(e){S.cd27Busy='';redraw();TC.toast('Lỗi xuất: '+e.message,1)}};
   el.querySelectorAll('[data-one]').forEach(b=>b.onclick=()=>run([b.dataset.one]));
   const go=$('#cd-go',el);if(go)go.onclick=()=>run(S.cd27Sel.slice());
@@ -3636,6 +3715,8 @@ TC.dt27={
   at,
   url:()=>R.raw&&R.raw.url||'',
   /* {tables,xa,nam,savedAt,src:'sheet'} hoặc null nếu xã không có trên sheet */
+  /* số gốc của một xã (mẫu giao dự toán đọc thẳng dòng sheet) */
+  src(xa){const o=by()[k(xa)];return o&&R.raw?{xa:o.xa,thu:o.thu,tp:o.tp,chi:o.chi,cd:o.cd,raw:R.raw}:null},
   get(xa){const o=by()[k(xa)];if(!o)return null;return {tables:tablesOf(o),xa:o.xa,nam:NAM,savedAt:at(),src:'sheet'}},
   list(){return Object.keys(by()).map(x=>{const o=by()[x];return {k:TC.dt.key(o.xa,NAM),v:{tables:tablesOf(o),xa:o.xa,nam:NAM,savedAt:at(),src:'sheet'}}})},
   /* kiểm tra: dòng TỔNG THU NSĐP phụ lục V = dòng 74 sheet; tổng chi VI = tổng chi VII; tổng nguồn VII = tổng chi VII */
@@ -3663,4 +3744,136 @@ TC.dt27={
   }
 };
 setTimeout(()=>{if(TC.user)TC.dt27.load()},1500);
+})();
+
+/*@@TC_PART@@*/
+/* Mẫu giao dự toán năm 2027 (Giao.Thu, Giao.Chi, CĐ.) theo tệp "Mẫu giao DT đã chỉnh" của H (H duyệt 10:55 09/12/2026).
+   Dùng nguyên tệp mẫu (định dạng, dòng ẩn, công thức), chỉ điền số chi tiết từ Google Sheet và sửa công thức theo ý H:
+   - NSĐP = ROUND(NSNN × tỷ lệ cột E; 0); ô nào link đã chỉnh ±1 thì ghi ROUND(...)±1 và tô vàng.
+   - Mọi phần Trung ương (phí, thu khác, khoáng sản) = thu NSNN − thu NSĐP, không nhân tỷ lệ.
+   - Cột E (tỷ lệ) ẩn. App tự tính lại toàn bộ công thức và so với link; lệch thì không xuất. */
+(function(){
+const TPL='UEsDBBQAAAAIAEofiV18bJgWVwEAAKAFAAATAAAAW0NvbnRlbnRfVHlwZXNdLnhtbM1UW2vCMBR+H+w/lLxKG3UwxrD6sMvjJsz9gKw5tcE0CTlHp/9+p9XJGF4Qhe2loTnfLW34BqNlbZMFRDTe5aKXdUUCrvDauGku3ifP6Z1IkJTTynoHuVgBitHw+mowWQXAhNkOc1ERhXspsaigVpj5AI4npY+1In6NUxlUMVNTkP1u91YW3hE4SqnREMPBI5Rqbil5WvL2OkkEiyJ5WAMbr1yoEKwpFPFcLpz+5ZJuHDJmthisTMAOA4Tc6dBM9htseK/8aaLRkIxVpBdVM0ourfz0cfbh/Sw7LLIjpS9LU4D2xbxmSoYhgtJYAVBts3bNamVc57h/C0bZLr0LB9nqn5ij/09y3PxRDuL7D+vn+b+klTliiLSygJe+hq3oMedKRdBvFLkpLh7gp/ahHMwfRx+QGyXC6SG+K6Nhp4GFIJI5fPKtI0uffWpo2kiD3uEt234dfgFQSwMEFAAAAAgASh+JXbVVMCPrAAAATAIAAAsAAABfcmVscy8ucmVsc62SzWrDMAyA74O9g9G9UdrBGKNOL2PQ2xjZA2i28kMSy9hul779vMPYAl3pYUfL0qdPQtvdPI3qyCH24jSsixIUOyO2d62Gt/p59QAqJnKWRnGs4cQRdtXtzfaVR0q5KHa9jypTXNTQpeQfEaPpeKJYiGeXfxoJE6X8DC16MgO1jJuyvMfwmwHVgqn2VkPY2ztQ9cnzNWxpmt7wk5jDxC6daYE8J3aW7cqHXB9Sn6dRNYWWkwYr5iWHI5L3RUYDnjfaXG/097Q4cSJLidBI4Ms+XxmXhNb/uaJlxo/NPOKHhOFdZPh2wcUNVJ9QSwMEFAAAAAgASh+JXd4J/Sj3AAAA1AMAABoAAAB4bC9fcmVscy93b3JrYm9vay54bWwucmVsc72TzWrDMBCE74W+g9h7LdtpQwmRcymFXNv0AYS1/iG2JLTbH799hQtJDMH0YHISM2JnPlhpu/vpO/GFgVpnFWRJCgJt6UxrawUfh9eHZxDE2hrdOYsKBiTYFfd32zfsNMchalpPIqZYUtAw+42UVDbYa0qcRxtvKhd6zVGGWnpdHnWNMk/TtQyXGVBMMsXeKAh7swJxGDz+J9tVVVviiys/e7R8pUJ+u3CkBpFjqA41soKTRXI8VklMBXkdJr8xTD4Hk90YJpuDWS8JQ40OaN45xFdIZ6CJPQfztCgMDx1eUox6rv5xyXqOs3huH+WfedqHnPzF4hdQSwMEFAAAAAgASh+JXU5QnEwAAgAAlQQAAA8AAAB4bC93b3JrYm9vay54bWytk11vmzAUhu8n7T8Qi9sCJh9KUKDq0n1EmrZKy9rLygETrPgD2WZJ/kV/1H7YjknoSDNpvegV9uH1w/ueY+bXe8G9X1QbpmSKcBAhj8pcFUxuUvRz9elqijxjiSwIV5Km6EANus7ev5vvlN6uldp6AJAmRZW1dRKGJq+oICZQNZXwplRaEAtbvQlNrSkpTEWpFTyMo2gSCsIkOhIS/RqGKkuW01uVN4JKe4RoyokF+6ZiteloIn8NThC9beqrXIkaEGvGmT20UOSJPFlupNJkzSH2Ho87Miwv0ILlWhlV2gBQJ5MXeXEUYnyMnM1Lxun9se0eqetvRLivcORxYuzHgllapAhscLWjZwXd1B8axmGDR6M4QmH2PIo77RW0JA23K7DV4UE4GUUYO6VT3TO6M38Pua23f2CyULsUwfgPvfWuXT6wwlaAGQ5nz7UvlG0qC8UoGrcmwh67zdw9Pdlm+8yIClZVA9fJVZcuAKRJGCz0smjtXegXFevp454+fqlf/H4KetphTzts/XWmoEVM0sJ1/Hx3Aj3uuRTBnWbSPt7ABN0McsJ/dOQIZV2WgX/j48S/9ceTedgj/Q+7YpbDf/QCHKPMhRj408SfvQEPn4xCEwf+JPGnb8A8C/8PZnjeXTiaw610j9bRJJ5hmEzZcL6A2nf5VZHWqRtQdyOzP1BLAwQUAAAACABKH4lddT6ZaeoFAACMGgAAEwAAAHhsL3RoZW1lL3RoZW1lMS54bWztWc2LGzcUvxf6Pwxzd+Z7xl7iDfbYTtrsJiG7SclRnpE9ijUjM5J314RASU69FApp6aXQWw+lNNBAQy/9YxYS2vSPqEbjD42tyUfjlJTGBlt6+r2nn96TnqSZi5fOUqydwJwikrV164KpazCLSIyycVu/dTxoNHWNMpDFAJMMtvU5pPql/Y8/ugj2WAJTqHH9jO6Btp4wNt0zDBpxMaAXyBRmvG1E8hQwXs3HRpyDU243xYZtmr6RApTpWgZSbvb6aIQiqB0XJvX9pfE+5j8Zo4UgwvlRJHqUNQQ2nljFH53TEOfaCcBtnfcTk9NjeMZ0DQPKeENbN8VHN/YvGislzGp0Jb2B+Cz0FgrxxBZ6+Xi4UnRdz/U7K/t2aX8b1w/6ft9f2RMAEEV8pNYW1uu2uj1vgZVAZVFhuxf0HKuCl+w7W/iOV3wreGeNd7fwg0G49qEEKouewieBHboVvLfG+1v4wOz03KCCF6AEo2yyhTY93wmXo11BRgRfUcJbnjsI7AV8jTKk2VXqZ6xurqXgLskHHCCCCxjKNDafwhGIOC4EGA1zpB2gccIn3hRkhHKxaZsD0+G/xdcVJeERsAeBpF2KIrolKvhoNMrRlLX1T7lVXYI8e/r0/MGT8we/nj98eP7g50Xf23pXQDaW9V788NVf332u/fnL9y8efa3GUxn//Kcvnv/2+8vMswqtbx4/f/L42bdf/vHjIwW8k4OhDD9GKaTaNXiq3SQpH6CiAzjM30zjOAGoogESjlQA+yypAK/NAVbhurDqwts5zxQq4OXZ3QrXoySfMaQAXk3SCvCQENwluXI4V4u+5OHMsrG683wm424CcKLqO9wIcH825VMeqUyGCazQvIF5tMEYZpBpRRuZQKhQu4NQxa+HKMoJJSOm3UFaFyClS47RkKmVrqCUx2WuIshDXfHN4W2tS7DKfA+eVJF8WQCsMglxxY2XwYyBVMkYpFhGHgCWqEgezfOo4nDKeKTHEBOtH0NKVTrX83mF7lWeYdRhP8TztIrMGZqokAeAEBnZI5MwAelUyRlliYz9hE74FAXaDcKUJEh1hRR1HgeQ1Yb7NoLszZb1LZ6B1BOkaJnlqiUBSXU9zvEIwGyxEVRSeoqyV+b3jczu/TuZ/Z3l9N1n806OlGtqM4fX4f6DmbsHZtkNyBfLh8T9IXH/HxN33VrefbpeZ2hDPqsLM2ntwX2EMD5icwwPqMjtlA8vHnChqAil1T1hmvDiorsKbpwDUdZywj5DLDlKwJR3Y4kexnRheky1KaF8d9BrbYvdZZYekriUWtbyasoVAFvL+e6ylPO9iJVSP1jfwVbmRW1MZQKeMPr6JKTOqiQcBYnAeT0SlrkrFi0Fi6b1MhaGFBW+/jRQPNXw3JIRn28Aw7iIU6m/jO7OI13nzOqwbcXwWu7OIl0hIU23KglpGiYghpviHce61VKH2lbSCJrvItbGdm7AWbWmnfI153jcTASmbX3Ez4W8mE65PVrkTYDHWVuP2MLR/ySzTHPKeoAmJUw0leNPEYO5hlHK57ocBpytuVl2YL6/5Frm++c5YzPIcDSCEauRrKu8rTSibH1LcFEhM076KIlPtSGe5TcBd5QXWIUDY0TZypsxyqXJvfbiRrpaLMXKI7P1EgV4moDFjiIn8xIuyis60jgE081RGSoXDseDXey6r1baSJo1G0hQm8Xe3SYvsXLUrDxlrms1zZfvEm+/IUjUmmpqjppa3d6xwwOB1J1f4ze7NppvuRtszlpDOleK2ta7CTK8y2d+jx9XZ5jR8v5/xu8I4fKpcpkJhHSZXc6YNstRW79neh03tL2wYTa9fsN1XLPR9DpOo+N5jtX3LLPXte9zp7Aktbyy7wG/z+D54tWLkG+9fkmXx+wLEUkNIs7BhlAWr18su/71i4a4Z+759qDltLp+o+V0Bg231202WqHfbfT8MOgNeqHXbA3u69qJALsdJ3T9frPhW2HYcH2zoN9sNQLXtjtu0Gn23c79ha/5yJf/S/cKXvt/A1BLAwQUAAAACABKH4ld1CIUoU8KAABePQAAGAAAAHhsL3dvcmtzaGVldHMvc2hlZXQyLnhtbLVbT2/juBW/F+h3UH3axWBi8a8oI8ki0WB2F+1OZ7szLdCbYiuxsbblSspk8hGKXrr3Hope2lvvnUMPs+j3yDcpJZOyRD5akkcTwPlDvvz4e+R7/PHR8vlX7zdr712S5at0ezFBZ/7ES7bzdLHa3l1M3r55+VxMvLyIt4t4nW6Ti8ljkk++uvzlL84f0uzHfJkkhScRtvnFZFkUu9l0ms+XySbOz9JdspU9t2m2iQv5Z3Y3zXdZEi+qf9qsp9j3+XQTr7aTPcIs64OR3t6u5smLdH6/SbbFHiRL1nEh+efL1S7XaJt5H7hNnP14v3s+Tzc7CXGzWq+Kxwp04m3ms2/vtmkW36yl3+8Rjecau/rDgt+s5lmap7fFmYRTRG2fw2k4lUiX51Xb6+zyvIhvonSdZl52d3MxeVl9+f5kenk+rW0WK+luuUZeltxeTK7QLAork8ri96vkIW/87uXL9OGPiWRzMZELWi7VTZr+WHZ9uyibpG2yTublpHmx/PEuiZL1+mIScWme/6kao/y95lD+a/N3PdrLai5fZ94iuY3v14V05A+rRbG8mIRnKAi5CNhE9/0uffgmWd0tCxln7Ey2V9M4Wzy+SPK5XExJ7Iywcsx5us6r795mVUalXIz4ffXzYQ/OyqB8LNcFURmgN0levFwVlcX8Pi/SjSKBFNoeByscXOMEMuBFKCgJGoiEHEUhCoXUKIicEU6wQLiBwo+jUIVCa5TGhPVkwvS8cCK6cMqV3E9rtW4v4iK+PM/SBy+rZi3fxWUOoxlxLYsct7S9Ko2loQgmnuzKZfu7SxacT9+VAyija20kKr5lU6SbwoqKHLkeHreHr+IjKONj73odM13M8H4EmRcNZsJghm1m2MmMjMSMtJkVmey5vXz29SpOz94s7391Rc6ntyXd19/8799PH/726mvvN7+V365eGeyJzZ442dMhy0oVReqiSBXFL3798V8br1gmqff9/ePTf/5beD//9PThL9ullz99+Mlrf02///mvz99ev3rhbe8+/v1RtyIst0LMvfnTh3/GXtVfPH34s8R48/Efj96r1Xb5peE6tV2nTtfZANcjtochtBk3YT18C5gDEcHO+PCQ4Gq+cWNQbrisbVDDxsi0CLLhPkw+sMljckI4B2pMUi/FtWoSh6ao1dTiIdo8qskPNIu9olQs9rM7mJ5QkKwxJQgZcwsaYWNytRHfd8OzGtreUH88b0LF4RD314emxpobDkbaKKwSOUL+s4gwlcOO+EA+4AoZz5UKv8REx1YGtOLm0tRWWPmHnkWISR+JfNEOPxHgJxvRTwT5SU0/tVVz3+HE9BMZfmLpp/QRdfmIAR8F4GOHK3txZGYGKBeUdFLedIGaLmirwNoJEBmHJWmyxCZLArFkJkviZkl7slyuFotk24cwbRImJmEKEeYmYeomzD5zgDMoRa1DIIMCXJhuaCu9UQXPIiw3KywTGlP5kkmNuXyV7UK+Qpng5WYm+wnuSAJuzwPDw8NLiSwPDnuwbmPN0yYPTee0FbLXKAC40eHcgqMJqnqbKhf4Jkml1Izsz3wRktOMwo6pBUT8FPpC0z/MrAA4m+qmjMDgBwT5FGahzSwEmFnCFDqZYUBfT2CG/WO7ne5tkTRVBftukoA4nkISHdvhdG+LpKkbykjHZYSl9GFyPCwxIHunsMfW4uumFmVTRLBb6jAgdacwIzYzAjAz1QK75Q0D8nYKs5ammacd3dsiaRYz2C1pGJC0U0iyJklmkmQASVOwMHOThPTmBJK8SdKsCnVvi6QpPMoIJDmO8OCW8JjajwHhEabwKCOQ5DjygpVM8D1L6zIIkBphSg12Sw0eR2pw2JzK0CQJqI4wVQe7VYeMozqkpTrIWMtrAsiOMGWHuGWHjCM7pCU7Vm1JAN0Rpu4Q5GbZV16qYzQ9wyfcFbYrLlPeCSBDwpQh4pYhAlVcI5YGRGM2SwNh7mG1VbM0EKYc1FbYdgMqycZ0g0JumPtHbdVyw9yLayvADahQG/HGhUCFmh1TyqoVVKG5W9dY6iaCyKKMddwoEUgQwcr59HxRSte6DQutxNeFWLOkDs1dtLYKlIuy1mSow0VATkeNxABYwtA8UNdWzUgMrZ0taC8hlXU066ihCaDEo/onIP/Mk1lt1fLPPOTWVto/JP3rqBgIdH/r9O+0EA2hLDRPyMqKNd9YC60tUUOp2xIqayLK5Esc95IChwCOIC/7XmFRpeW8cTGt21h4LArr//SVD0Tyl5sJ7bhyoMAR4RN9QIAPCPLBjLT6P7UPVPIPZLT5HT5A17LHsqnhy8Coo7iOOuhqqO5uZZRZ7NRW+4z64e13X8j1mkl/v+xwtG+523+x7MqX6ijAR+PNXfrSvqVvf5bUZkkhllZEuWtfOvQ69xOChrWCxjwpqO72HmWedygDYobLmAm6YqZv+dx/Nbi9GrxXzLjrZ9q3fu7PMrBZBr1ixl1A0yGyXdZlnxAzohUz5tFEdbdiBvnm6ZIKIGjCmdxQu4Kmbw3efznsm1/V1BU07iKc9S3Ce7NkvsWS+X2ChrmLcPaZ3xhl0Buj1vtGysoIGPNapsYK1bsWDHcf9thQ+R3qIAYcRL65jSqz9jZqRhM7SK+1Tp+5iGdQEY98M7OVWdsNK9yIndiMysTuOkGwca6lWeta2jwFMeBaGvnWUri1mUH30uNWuEw/oCRaJM0SSZu1SlzkW+uhzVSNy+TJm3c8TMDGuddmHAorsw5SVq2osh6LqKHq7C8P30K+OooI9pnLdXYo18F4C6C9zazyWOBO/c9cjrO2mFs7F1SHI98sG5hwOzCo3j7BgbDlgLVnAVU28s0jbA2CVXhxX76QfEmR4R0iw8e5cOe1wDcfljLv3Tlw747Me++IuzWfj3PxzhHE1gwfbdVmayY3d1/A8yEX8GT4WZYr0Q1wi6G5R3HgFh4h8xqeH67hj4XLOG8McwItgPVIKfBeMULWQ6WkF/FxBJpDV+3WoVBZtVXB3Ha4+6adD3kk+JqrOlfYOMATwKfEmdav1q21uVkpK9YSfiQcyxEM8jBweigG4QgnTjgIJ3ThBP4QnMB34qBBOMiJQwbhkAbOPkoDfWtFbexBz+wHOtybD2LryybWGJC6BxySFlcBAwZktoPMPR4fNHncxuZu7EEJEAQ2duDGHpQUgbCxhRt7SKJcBSGwBqE9XugcTwxKKOFb2MJ3Yx+SDPfARjY2cmPjQdjYxsZubDII205q4U5qQQdhUxvbnb+CDcK2c1W4c1XwQdh2rgp3ropgELadq8Kdq0IMwrZzVbhzVYSDsO28FO68DP0h2KGdlyGQl9PGx/02SXZXfdAz9+bpfYlYnu/q1sNHS6unlc12MosI0B7xWRRA9nx2BbbTWUSB9ms+uwbt8SzaH+cO9C/Pd/Fd8l2c3a22ubdObqvJKUM525+/5EyVBWq6K39lzG99yZ6btJCnNUfnMokXSVaBTLzbNC30H9P9uD8kxf3OS7OVXJTqc8cXk12aFVm8Kiqe9SejL/8PUEsDBBQAAAAIAEofiV0rr4TnkAoAAIU4AAAYAAAAeGwvd29ya3NoZWV0cy9zaGVldDMueG1stVtLb9vKFd4X6H9gVKBIkMTiPPhSLV/E1LXjJHZ8e5PbojtaoiUiEqlSdBwvuyqKbu5dFEXRFmh6F2kXRVO0q3hxFw7yP/RPOnwMxZkzFK2AMmBbOnN4eL45j/lmRO1+8WY21V778SKIwn4H7egdzQ+H0SgIx/3OyxcHD+2Otki8cORNo9Dvd678ReeLvR//aPcyil8tJr6faMxCuOh3Jkky73W7i+HEn3mLnWjuh2zkPIpnXsLexuPuYh773ii7aDbtYl03uzMvCDu5hV58GxvR+Xkw9AfR8GLmh0luJPanXsL8X0yC+YJbmw1vY27mxa8u5g+H0WzOTJwF0yC5yox2tNmwdzQOo9g7mzLcbxD1htx29gaYnwXDOFpE58kOM1c4CjE7XafLLO3tZrLTeG838c7caBrFWjw+63cOsh9d73T3drulzihgcNMYabF/3u88Qr1TM1PJNL4J/MtF5bW2mESXv/KZN/0OC2gaqrMoepUOHY1SEdP1p/4wnTTNY/9e+64/nfY7A8SAL36d3SN9XfqQXlp9ze92kM3laayN/HPvYpowIL8IRsmk33F2kOWYtmV0+NjPo8vHfjCeJCzPKJvKdBJ7o6uBvxiyUDK3dkh6w2E0XWR/tVmQpiSLhPcm+3+ZW05dTK7SoCCLSYcXiySaFXdFhYX8Wlxci8trLX3lVmHEttfaIIUNUtpA5g41CMIrE4jgtTZoYYOWNpxN3TD4NJjEbjCTBi2fxCxEAy/x9nbj6FKLs1lczL20XFEvjXUWDGfH4PcuA1QTH+ZRauZRaie9kl3IRhZM/noPIWe3+zq9eaG1z7WyRMpELhdZmZvMq9I1LLnGXjg69yvPs8yv1D1KNncZZyaxjqsuY11ymWuhlctQNMhFtlNKvgSSAyA5BJLHQHIEJE+A5CmQPAOSYyA5AZLnQHJalQjBIRsEB1mbB4cUc6znwUliNnK+d/8w8KIddxLceUR2u+dpxE4ff/r38vovJ4fas+fsz6MTKX4Exg+KBgTED0gOgOQQSB4DyRGQPAGSp0DyDEiOgeQESJ4DySmpix9VxA/Xxc+8dfyMMoC0qGu7LoC0CODdpzf/mGnJxI+0ry6ulh9+SLSP3y2vfx9OtMXy+jtN/Ol+9fHbhy/3TwZaOL752xWXIsyWUmxqw+X1O0/LxpPl9e+YjRc3f7/SToJwck9KDO7garZcKBrkImeVKl8CyQGQHALJYyA5ApInQPIUSJ4ByTGQnADJcyA5rUqExDAViUFUiRGMRn54i0TIbaQrM7/5/spspfEiMT5uoUQFJVwqCU5bbTttQactldNEctrawGlbsfSSjRulnXtqOpVbmlKqq3QQppLvhZalC1qG2nlHMeOWYsYVvuPVNDvZhZYwp1Ie7Kt0sOR6ruMY+ag4OCgGTZDqSFeAMOua4OYtMLPPTNrr4HElMTZSBN1CC+l61kZdhO67iN53scF+zaKT6upQIZnjZYZoizgLDscW1AoGKgPlWiLfsmSkXI1kSL9+eXzXRbjnInKvAaaKLyqbQIbyM5Y0lLMhi6rSbJ+PCgwY2zI8XMAzKuvhi8nFHdfEDfhUlKtdfKSKD8v4iAqfI+MjtfhIAz4FJWk3TakiTU1LhklVaUp0GScV0tRFrBCR3YDQUCF0Wg2hUVg11TnKhy0BnLz0lmp2pQZNVoNWUw3emj18NkCT52i1p8qbNq4l5CqRVw0eAqSv+B6XWQQuF1WWQbaBzVJhA3VYaJkCNpmIFFoFNhGHDXC0nYW2kIUAQTGMhPWCyHyktFLNQqfnYr0pCx0IcNUvWgHoFFbFJmHIQLmaQF4IWNy5GoVnIPq2oWBdCUVui6WaCEVe3ko1mrdFzHgKbljYMNpyXWF0m57BtcS6kte3Qiutq2x9c1ONtejwttHh23QNriWgo/KqVmhxdFnJYcJKjjaUHCaKPG21p2BuVUQgr3ClmrDCUbn1l2o2D2MDicZ06wCpEiCRAVIlQLl5lmolQKsBoLFJnm6OjlOKas+35Y1qqSU0I2rI4IzaxQ2bME5tkkhsqnDYMg5TiUNu/FwNF7s6bLFu2UAi8QYshKDN8ZUcRMUf+ajAq6i8hcP13AND7tFyN7TX7WH4qFhiYBGz6/2H1KL+xMBKjzo2BlCQASyQIwCEa4kJBlYrrkZ4F9DZr7E+w4iCc7RZQkRXlJAjp1qpVUVoyn281CoAZisWQT2XNK1YZNusg6B1lcRHhUoy5PWY8MOQ6m46PT1303OktfC2TTsIXldoRHEY4sjtj6jOQnJ0TSkK6UbL6ISjEHkN5qNi8ORdNFEdhWTwSMNRCIFko2V4tApPPqnjoyI8UHq0Fh5tgAephlVPpTYHl7MDSyBIurw341rC4awhb6MLLYTz/czRwd28w5isw1j3+uyVfd+l9N6DqvhB0waVQJJi1zfYz4lvTizsau90QBYXStUdnSPzSMIpSh5ll7INHW2qTkhRWoZnKeCBAFsQHjIAPkvAx8Dh+67RVJ+QxbSawLYigUGR2qr8lZlyocXzN92uMoh6AzxIclqF5yjgGfJWgGuJ+GSqSZwSH/iEG9KYNlFQXYVC3ghwLRGFTNMKLR6lvMgaTk0o5C/tFhlFvMhU/IWPrm0ehVJaXCA6kJ+07D6uui/zEz66vjkUWpXm0NAYKOQlNmoVVWF0dWK9z0VGzYMW+wZfjp8G4USbT27+pSWT5fV/htokWF7/NtSGTJQ+bXHzdjh5wN4tP/yQPYLxJ+3T+wv26ub7QAvHn94vr/8aaMOb/7Lf/4Vj7fXy+s/pe3aVNlt+eBuO5ekrPZMIgtFAECjkP62WLoWlCz4H4kpC5eoyhS20VpVrNK8edLv0hyrpDygABf2B9WtI6ExWAhb7bTijoNvmN9Rc25sUxAaZ8t6KmvXNadsEhlprm5OKuejyKQW16v2H/KRl/+2q/zKx5KOi/2DRs4XmmhFo6vRcAzewZwrpSctN1uFNdt3nBVyrtu+anGaxd2k//fDuQks+vZea78dvl9e/0W7ehhoT/1FL4uX191XtXw6yFssGsgbM+i7rte9mWhiFmdrbhHXsi+WHf4by/Do13ddsoH8GJE7tzq+hq+ZXrgKuVT+/aDvzO2eKf2BWskVu7RSvXJSnuOF0xlCQt7opJvRzphippljeQ3At8aFteQ+x0pJRNlBUQ8Hx2k0krEIp7yS4Vn0iEXUivUkfHR2xZGJ5cPLiWJ4WXDctDeu/AUlim+u/QVTrv9yjuZaw/svsplBS7a6M7VI0Q0HRkCkv9IaKo4EzYoPWo4BUDOE2YXACJXzgYIJgcDURrkzHSjWbH0bddRF66BL93k/Hyc/6+oPyfeMRlKGgaO3WZkHCVl/12Ocia/XEdSFCBH7UYkgkpuHZ3U5psuAVJP94wc+pq2F0XcQL8yeDo2+6+p2amXE2u2939ei0vvGV3co3cmZ+PM6+drXQhtFFqpTS7lJaftHLzR5KluW051KVnPRcopLjnoszD1a33dude2P/2IvHQbjQpv555ifLyTiPOfM5pXTRnL88ixKWEtk7VmMT3xv5cQ5NO4+ihL/p5oa/9pOLuRbFAZuA7Ot5/c48ipPYC5LMkfILhHv/B1BLAwQUAAAACABKH4ldKZHP4vcLAABLQQAAGAAAAHhsL3dvcmtzaGVldHMvc2hlZXQxLnhtbK2cW2/byBXH3wv0Owh6auNY4py5kBRsL1YaBV2g2y6STQv0TZZoW1hJVCUl2fTT95CckedKU1wZUGydOXP5nxke/jgkc/fD79vN4GtxOK7L3f2QjJLhoNgty9V693w//Pzrh9tsODieFrvVYlPuivvh9+I4/OHhz3+6+1Yefju+FMVpgC3sjvfDl9NpPxmPj8uXYrs4jsp9scOSp/KwXZzw6+F5fNwfisWqrrTdjCFJxHi7WO+GTQuTQ5c2yqen9bKQ5fLLttidmkYOxWZxwvEfX9b7o25tu+zS3HZx+O3L/nZZbvfYxON6sz59rxsdDrbLyU/Pu/KweNyg7t8JWyx12/UXr/ntenkoj+XTaYTNqYH6mvNxPsaWHu5q2y+Hh7vT4nFWbsrD4PD8eD/8UP8kyXD8cDc++6zWKLeao8GheLof/kgmc8Eql9rjX+vi29H4e3B8Kb/9p8DR3A9xQrGDT8WmWJ6KFU7xcFBN3WNZ/la5/rSqXLBu7VB1sMBfX4tZsdlU/eDs/1d1+TqiqqL5t+77Qx3ZXw6DVfG0+LI5fSy//a1YP7+csFs+4hi+KnCT1XdZHJc4fdj1iPKq3WW5Odb/DrbrXT3I7eL3ZrDr1enlfihGIHJOCfBqPX6vpoQOB4/F8fRhfaodl1+Op3L778adqEab5kA1B+fmOIw4g1xk6Wt7jLc2QlUj9NwIavIGxVlrI0w1wl4boaOMCJYIs5HWNrhqA3+/rFerYmfGiSTnVoIxGTeRrqdLLk6Lh7tD+W1wqL2P+0V1IJNJ1TIGFc5azrMYm0IcXtVIvV7QLcXjB4uOaP/6kNyNv1YdK5+p9klrVZVppk3Z2SS1KT+b5spkNE3OTY9RxlkL+FpIOuIXq4Gmw8zsEhw14KsBXw2Yaqyx0iuNlQbGSp2xUn+s1B8rjY6V2WNtHxBTA0qMATFnQMwfEPMHxKID4oHgZZcHb8rrHkTyOozGwl4H0Rh4bqjh4dUn7EEda0szoCZB1gNSSVFcPtNCBZYZQxFOYLWPeRymts9M+3DDJ7N9ZMgnt33m2gfMAzMJxybtHBuWj/KLQ5OqodDzvE1908w3Sd80t0yWiMwTUWXd8AwnPQ7lrG4zpWY8iTPBysd0cTLTrHHJnETZ6DXLnHrzpix3MogVgdyPAAlEoF1m3sw/eZ0rZbEWkpPDZsqHYunTw6xaZ0+Bk4y03GTMbZ6rSfbmuD6POhIhNsnZKL18luseqrRmHsfEzZBnL/MIJNwJivICHRW4mQHFT3Yzo/ibMvxw/IibGUvwQ/CDPgzLGJYxLGNVWX4z41jO0c7RztHORSTCdp8S+5TYp8Q+JfYpsU+JfUrsU2KfEvuU2KfEPiX2KbFPyaqy/EZinxL7lNinxD5lrM+5jkZgvog/X/TiJUkaxBCveX+qTVb8hRt/5ST0qrzF2OKHx2Jn+WMobzEu+In4z5V/Cr5u8HWz6Onm8kXagAuQUBaZ6lIrNu5pRjvptYlri2SxuIC9pnBNxHzn2lf4MaF+TPjla6HhIGHl2MyNgHLKTKfcjUDjRBtVnz7//JcZYZMZSf8aC4NXQWIFGa0w1xUC64P5scgvj4VCMGEcF5rKTDZOXOWNEyQG1zcmSmptH//5+R+yCse7OWHvk6g+DZPNBcWIsSzNgKUsI2mC12B5+DRF+FXEc188D4gnrnjui+ch8RzF8xbx3BafRcT63NlHrPDFioBYFzaUkyVWhMQKFCtaxApbbISxiQ+SfcSmvtg0INZlEOVkiU1DYlMUm7aITU2xkYtZEsDNHtks87MZeLCR+dkMPNbI/GyWT2YA0WzmVZBYQUYrzHWFQDYLgGePac/9ac+7ZLPcn/Y8NO05TnveMu35sE82gwCSXi4eEk+8NrVmM+VkilcmWzwk7+aQxMVDMuySzSDAcyGx/fkbiB8IEgiEm+mUkxUIEgoEwUCQlkCQTpkOAoDXY9bBFwsBsW6mU06WWAiJBRQLLWJh+HamgwC39ZBKTWT1tutUqXmNCS7OaycjxQECG0SBza8gsYKMVpiD3q7zUhxcBdjABzboAmzgAxuEgA0Q2KAF2KAfsMFVgA18YIMuwAY+sEEI2ACBDVqADboBG1wF2MAHNugCbOADG4SADRDYoAXYoBuwwVWADXxggy7AppzA2M+FELABAhu0ABt0ATbwga2qd61LcsjM/OZu8etS85Ic3Ety7dSkq5sZ5DczmuCH4AdiOc6uJLGSxEoSK8lYpbmu5F+kw1VQDnyUgy4oBz7KgYlyddWXxaFYDZs7rlg8kbQa57q+YaoXDKIetKAe9EM9ehXUoz7q0S6oR33Uo0kkOE04xiHttBvp0Y6k94ZWn+ZoF5qjPs1R0kNrN5ijV4E56sMc7QJz1Ic5Cj20dmE56rNcMAm+odRiOfdyVZdal6uZK/qMZq+ilSm/RDTttph9ertm7qfMjAd348EC8XA3I7WTGQ/WIx5MJ/YmHhCJhw90fZYBN2W79zp1qSmbuglfO5myeQ/ZvMva98HuqotAmNFI3WgIHwCol+GFHw1hRONB0hTP6tWtnDxyZtP+ojUSAeq7/EYh9amPBqiPern9vE1XE4s6ZVMEWhpnPEnPYHi+FUxT++AnggoOCTBCUuOOnS09sG3XI9VnvnS1O2Y+V0G9VJ/5qT7zdWWWroiQq4Aa9UGNBkCNMldIbs4hTt4tTmts5toJjiLBMUVw6IJN40KILu+8w4HOfEzrkd1YYh7P7h0mXWplN3dPlhn3Yv24sDZ4I+FEx5Iu+n1066OfmPpzVz8J6Hc3bLSTkc9YG8XFRJMuon2G6yPavrHqPiOniy3V7mUcA191G8/FVJ9vpCq0icAru8r2HLOQznuuhQWYjrpMx3ymU6bLhLtMFxPeEereEG6xm/u0zpQF4I268MZY63HOesTA4rjYkr/KthyzKM59sGeqi01wYS7GMd4aAN4jAF2IjnXcqqv4jSYXEx2ziM57BkgXm0uDuUjHRGtkrK09yWIPVTDRJRodqc54OvkN/T7gKZMwn7dkLuAxC/AwBO/mLAYHzMc65mBd5GE3FiC5PybXhzplsuW6UMcyR+7tLC43Myd8Fp/wrMuEd0TA/jfjWG4dAe6VrS62jgAXFbVT5AjI/fmPPv3Hr7L/xi2wcx8am+piK+G5ZMfPZPf6JHJiXalxciN5bP9V+7amdx7Ygbv8Ko37O3DKZK1q7yqNE3NVVw8gvptzElnWnHizyEmno5gHtt56iPS33pTJPnRdQOXgirydxUVad1ixLgYkOsFdNuP4VTbjuE1u7saDLraWs4us3Cc3Tm21FNXSmFraZTlfBde4jWvuZZkuttS6nMpbcY0zWzhD4SwmvAum8atstnEb09zrMR7CNJdTeSumcW4L5yg89uSrbqldeMcNtzeEWxTm3jKa8sDGGnf5lLdSGBe2cOSV6KPOvMv+GvdJjMZOzAA9XkXgipqMB6K1iRsvyyiTMI5qZUqNRK1MgdOtT1jsDz/E/Koh8zU0JmbuoXGXqLUTUTk7slUktR8YUpXJf3eEOyj1xntJDaEwa815J1DlJPS5JbudCf+FB/sdpeSSYYgkMAyXTrWTHobwT2/2EHzq4NHXaHq8JdVgAXtdgFNlSq1ZdylS18uG52d/BExmgsb2i3WF5vz/WFf76QPWIvcyf//rx8/z9x9+/Punua4fOZTFVW4NigYHuPFSjTKl5ouB3MVM5UTV5EmS3kio3uiobgOAepMjV29xqLc3ODRvdlRvbrDYWyJ6QMbBoU3+wSHoRauS6kRkCHPBSzmxszAcPMHBE4EfFAQoAFAUoB3QDsJ5skG9ytK8uvLGir7k/cipYEYebdoZG6/lbovDc/0W9nGwLL9UtSveP1vP74HLeqpdO5tIFrLTiaQB+1xM5mnIHyYSQnYx+THkPxOTWcguxUSG7FMxmdb28avch7v94rn4eXF4Xu+Og03xVAcuw4x6aA79ZFTfMij31Z9c5NYPhv2xPOEhUxfiSnspFqviUH2rLvefyvLUfOM8sX7qcFU9fypOX/aD/WJfHD6t/1fUL7uVhzVOYP2fDNwP9+XhdFisT/W4z/8NwsP/AVBLAwQUAAAACABKH4ldOLCVRpEJAADikQAADQAAAHhsL3N0eWxlcy54bWzlXVtv2zYUfh+w/yCowNAOc3Sx5dip7axxaqBYVxRLBuyhQEDLlE1UF0+SW6fD/vsoyRf5IomUSInukgdL9CH58dx0eEjRg9u1Y0tfoB8gzx3K2pUqS9A1vRly50P5z8dJqydLQQjcGbA9Fw7lZxjIt6MffxgE4bMNHxYQhhJuwg2G8iIMlzeKEpgL6IDgyltCF39jeb4DQnzrz5Vg6UMwC6JKjq3oqtpVHIBcOWnhxjFJGnGA/3m1bJmeswQhmiIbhc9xW7LkmDfv5q7ng6mNoa61DjCltdb19W0PcdFJJw4yfS/wrPAKN6p4loVMeIq1r/QVYO5bws2Wa0kzFFVPBj4auCtn4oSBZHorNxzK+q5ISj7ezYZypy1LCQfG3gwP7Onlz9KLX168UK9U9enV6+j208ttwaek4Ke/V174upV83N7GZL8+vZKVM+1r3c5hB2pCqGzAjQaW5+4xtrGOxIy8+ex6X91J9B1uRE7IRoPgm/QF2LhEixoxPdvzpRDzB0ZEUf/AgQnFGNho6qOo0AIOsp+TYj0qiFm6oXMQFmqMKOmh3n6mSqov/bDlR+TAQPoAv0p/eA5wj3vQskF3ikCXb7oqxmjAiOWg0xzsMR1lwkB/Ph3KE/yn4j9+7Y9VBu1HjF2dMPegH1W9U42q/Zxq7VEf1+qYxVhy++h2mfCLvfWlXAZyZ3ANZyeamec0zjfaZiCyU9VgMdwjIbzxEbCLB3agQp3asZgL4Ac4vEiqddv5+Kp6z63TYyoA5g0yG+6BWTFXXFbCYNYgUyEwHSrTYZ5zxpWji/gjCgKRbe+DQDkpGA1wFB5C353gG2lz/fi8xD26eMKQNBPTFVDPffCs6QZ5hcCz0SxCMR8fBgHRgydqZrr5Yufgu7EPU1It7vqKP/AYp54/w5Oh7Siv5W3RaGBDK8TVfTRfRJ+ht4z68MIQR/qjwQyBuecCO+pgWyNdU4rnS0M5XMRhv3kWWUS46YGIPqaMoRCRY7otYiL6hPRix7YAyBd9bMolCySXwRcqkLJjuwS5nShbaYFsLrDDNKFtP0St/WXtvKYW5QLWVirDoEb5BXd3iX3t5jJpJ7lRjiolaY+klkZcq1+mUgpfu0ylUj1p5brqlKrVLVWrV2NfeZWUtJolSpfSN11tl1I4aW0VwkpxWz9bGwsRLJf2c5QGi0eR3OE6myiKoOXzuI5bZtlWcvfGRnPXgUnRaAC2t9LC89E3TBqFgiYugElWbG0dQUhZqEEK4cPKmUJ/EqcbUwyjBxY7tkJcxKzJx5XDfJ0/86MMfYjMInGkQGXZoJYCFeWG4UcfWmidJYi7uCIr0NJXHywf4XrL0VzBkYyAWKHqHsd5Sei54zjvQUTCX596UyG8ZoyQ2tiyH5M1Aeg3DUArfMpyR5AdQPBEsFk7y3/WCOCyithHDJ0ByGgGU8rm+2fx5ntVElaX9LXMmMxXRQmCoR3XNN4KmgRtZYwrK8y6AOMqhN4RwLjaFHjFUpN0nuDCoNMoiWAeWL9ED8x6rsZeyoYAUqZxBVy8Lpfwhdd0lwWbm4kcydjcP+9eBTd6gtTU5T4TaszrMcqfFQBjYStqGXGy0zKNUQY0L0duZJhf9Ww0OfoGMqIsHliU2nE8OpoeWGaUGYuZWjI1Ljo04AP4yYDbtPK8Ip6HSOMICYGzB1k+YuASlXMQduN5IibaVk8gUIVXjYmOhkvXLLjEbhl0FwOrtUwwqNZ1iDHXntujmSCLwliatXoazJww1uNu6A0pM8PYCDCSCJ5HArF0KlwMlFSaWAxZ3PxB1rKsUDohBkq6WWYhZLF04mAljdgExVtJq9N7lM7r1hjCVENXOO05j65s7MyEcwXYWKJJL3ZpF5P4TvGQeAtds36VQOqd/y1i/uhYrosx80fn0Wp1zPjEgswHnloAj38uS2CZFieXeTMtK8wRmGncIfOBx1mmBAmNUwY1nSkiMAVDXEXkDrmiR2a5BFfcWI+zp6JHUGVFkfdoqAFUkg3v3b7kCJilKr+zV38Ktb+ZHd0EUzyGS4WlU7q6sJM27pArZhez1OoEXrO7LgsnP8IJnjfiiisNWe9xncBrVu6ZOJt/tAnGqcJZkXAWwhtxRc9YCK8vhNwzcQpkIWJwikTfBMpQZsVb4ho0d8gVLTrr7W3B9DQTZ22hfubOE3F1jwhyw9ad1sWsF/lF08VmDhygilTF4FTmRE9gmxE8AiNe8GxA8gT7MsVLtxNszBQPNJXCirdIwB8zpz2HdWtCaUY2v7B2uuDTtNFopZYHyr+oxv9NNepdWjlwiduqeWN14WpEHd6t8pIJFxvgelRdpg7VAap407cIUidHKcY2ZKoHRxNiJ36bp0mpN/PKUS3nGXyPMm+cS+xPU2FoBbWcniKsQbDe5f6d+xc2ycd6DZvqdLIL5yxfD3URFi/WSy5NP/tYe/qGAt6LBM3e7FmH7Oxf/6vbo4sr2cob4i89yGR/dAeZLKtkuPSq+TjqB3OJ3F5aQLX/hEDjQV89rzGLAFLL2vGwQynG2mm7DOT606Cc3xKpJVOSterfvN7W/9qD0Ac880uGCWfzxa+4sl42Ks1coU9MFOxgMkpjzYljyE9sYqkLbJ5bDSgxkxNECtxFyQMw2ONXM/jePn6g7TGWiL6b9/A02d1LCZFEYDbbJxVNsoAGN/M0JP9dHDk9NOcsxV844auo+iWMg8C7d8m9O9XJjyI9pNkfWM7e71Q/C6GG3W4Hm/baRX30BFIBGg9fdLABlf8VlAlMz6og5wL38Sqb30NO/Rr34W9x74olFzhwKI89xwEppzVdITtEbiJn5ZT+QyRBO+U0UxXU7AqSpkqaLuH/1E7cbOoU3XU+2Z6wn0vY3RN28gifHn+TFsCdR8XbCkZOhc6+3W4OWW/veLKJ+nt1OUP0EfqR5FPrAynWxxD3P42N5T9b738VO2Z1CKY2PNQILL4ZtMDKDh93Xw7l/fXvcIZWjr6j+oi+eOGGan/9Pprca/HosTa+D8L4U1r5aCj/8/buun//dqK3eupdr9VpQ6PVN+7uW0ZnfHd/P+mrujr+F4/Jsd3gZq11hvIiDJc3ihKYC+iA4MpBpu8FnhVemZ6jeJaFTKgESx+CWbCAMHRsRVfVvtJXHIBcrOG4kZvAxlT+ZrAb8A/7sqGcukngx/zDsNPY+3pXfWNoamvSVrVWpwt6rV63bbQmhqbfdzt3b42JkcJulMOuqYqm7cEbNyFyoI1ceAj/MV2KhYRvcwahbCWhBNHXD1Fvo/8AUEsDBBQAAAAIAEofiV29GUrkKgkAAHQfAAAUAAAAeGwvc2hhcmVkU3RyaW5ncy54bWy1WW1PI9cV/h4p/+HIUqU0NRi8Km0pEIFRsQXMsvV4Sz4OY8czAs849hjBtyVISburSpDtqt1uq5p1t5vdBoXNRoriUVWJa/E/pr+k59w745e514O9UvgA9n0599zz8pznXJY+OqodwGGl0bRdZzk1PzuXgopjumXbqS6nSvpvZn6ZgqZnOGXjwHUqy6njSjP10cr77y01mx7gXqe5nLI8r76YyTRNq1IzmrNuveLgzCduo2Z4+LVRzTTrjYpRblqVilc7yGTn5hYyNcN2UmC6LcdbTmXv/CoFLcf+tFXJiZH5hZ+nVpaa9sqSt7KTD/x/whb+ysH9pYy3spShCTEZdF858bGNwupdWA/8K9DvshMN9HwJtA32mQZFdpLLg5ZnD0C7+Sbw/5oD/bfsoQa9s8B/uApr7IEGWu+zbcjOZX8Rl7uTpz1/0zZg6y7+WtXiCz7YZF/VwLMqLtxrHQfd/3rQOw/8R44FzcA/h9GfzL3e2UxpTVsHp8rax9HofBYtlF0AM/BfGsDnvcD/A8rQ2fNj0GzH+mn84N7ZzYUDh3jUIugNO/C/aPGTHzvV+NKirseHtMB/akO5JS/WrRZoRU26qBjvne1IE4H/PRzg+WIalbi5CvyOCRb9/Yd8wmp8YE0h8k9obe5EhSoFaT0tDPy/FEKnSgYgT3h4Aa8R+P8GD6114pB/LqEc+C+cKlmu+8JLw25xU7IV3dyjffv4AQ3+xoSya6BznKpFdq+DY7E2OHTdZ2Z89/zs/PQCvQZ6Bm6u0MVx81EKLjbrhompiTnWrDQOK6kVmAGUiuEHVZtd8Hs+wo8GeL3TqUWQpRwr6F7WY3pNK8dmr/GmFpqYG/h7E/ZIjjetHNa2UYfWMXstJf78bHZ68/IMNaBuKS08gQCTvaWJcwcDTlfnSkzAPuYwjuFtnKpL9/m0hftDwYr9MT+Y6FSMsufS/cOle0G349JRX0CNfWdjAFA0/l2+2xYtqVvsMlzyzKS9FxLu0YoZkda0ejKPrRkuVBGCaovkvKljOP6DMjgKvttu3L7LOmPsJec+OOw7/DIm1BP21S07ea9aXx4jAohMyyVfs9d9GBLfapgyXoQroAyycUiWsHhw2iGi1h7DKsLxC7GaxrEwmFDMJwS15WLAiDL3FA88CvwnvNYlnYk61THkj/m3fcvACLXYhTmS2jjuojZVFNbtOOnROTW6jkWO3M0FHmc4I1EYqoHx/GpiKOsLimFGgqxxnhmAAaHgqSqVcQ1ZBcnBc9yLH9819lFzKoWTgBwB0Q9RMJs8kNmlafHoIASyXINwoGOnw1nuHqGpSqhJ8YCSX5lp2NIGdMC0sByR0C2tqKyxpoWOtjjm4PEeH7FDTqRxi2CYUpolVFuSg/XmsS3gWUEsnnDfUeRKk7+TOZaK7ZAEL2JDMt0RZLBOYC2CJC4iRy7epyxCMw4E9ffPz8395NY9oXy0qUxZh7hznCqNiZ8h5pzLF0aYc0iTiQjftJGUjaXKCYR0dpwf0L/jOCURQK4LN84Hqz9bkygwTedIU9LxrKAWRYuwSO9IIZfDw3kCIMSQlrhd5sm0aHSVNw3sRmf878G/JBIrsVjSVO/3G7ulj7FLkQzTcPlh7O2i6iwify5XySQEOGdtl0gHjlHilfHTMVUp1H5i/BuVOs22oePTSWdzzdGWbwb8ap9AB5f+0eSKm1F5xck0enO7qPPxXO+sqBIWcivMkW+dahoQvR2kX2mixd1Ljzzyho96yMQcOGIdOuupPc3lRo6YZuM7KsPvdcwZJBqTlwdqasgKRPPR1l/LPJL2HGIDgMD51qCKS2b0bAkWaR3eBIu6ZxlCt7BUWyQ23d+KMa7cTBz/NIw78RkFuaqVExNVWmwS6sXoRp9Ij3E8AeQB+89IlaCYoYkqfeBm5kqO14+yuVNLdoayABbktObYupNnXxJ4DoBV2im9c3A8CLrtu7itFPhfIjbn9C0lCOrb+r2NNP+bBi1fCPzPt+E+lgCp1Za70Ug4wp9UAD9UXVyJph8ql3pW6F04UnZvA+WlGT4KGzZ3BKY++8pF51BMYvB8o4gXsWGXHkwwEN8QYIigpdhFLu0/k90o9uyI0G9wVgab+m4e8+oHAepUvpAkI5Ct63qR51tNoL/DurLA8D7JTigUZC/gmNTIblKoi17N4ryRoyNVfXZJ70vED5GUWdSY8PRAnks1l3WIN3PL27xVFfh5SCbgOWVRa6HghGuyDoPooGbs95oUt9pQ9YzImszvtEmq520bVY8zEv0RlSfovsSDbq5iliOicALU8uDwn/kzSWd49e66wJw+KpGhXmL8ubwBIBwyqRGUHyD3fmQ96han1QKHk1WRQGlCVQT0CQhFyG9Ruj1J85MR1gWrLmNO8+4AWfojk79xXqaHagzWIjqLINshlrgwk527MxdXqHyLhkdDSazp29IbBoU5Qvw+lQhLPJR+Yh9UwKY4YV8DWUUYsEzlmfNMjDp6nKWT9BgqpYWUsHKFdvEEReXrd3/N/26sI/RxCNjM5yRqNsq71WWg/zidlnj2LjuF++wBFJHKwhryXyiWiAIP+G16ZPgxbPOj9AJ7WBrPyrEhkt92outvEZlcVVV05XvxdVv1YLxOzM2jzh3ef8/pndbUeghGH8LJdVu87aqov9RZXbej1ui6fVtvpU/WTimWcZJvTt5mkYg9/vTRinYPte3h84DXUBS90Z0m7SH0PrcT+v7JNkU5NJyFt+hNz8OUNK9rI4VkuMTcpspbKq5E/Oi5N744q37+liwXofxInUM3RAUrLBoH6seMrPoVeK2Y29bjQsnFo4TJ4VM1KpAvpJLIRYi3XjVTSTwkWfiebJz70auyTLH25EuK1UXlW90+x7vyzZX6rYUIPqJ2aPmxr0ORZ8b7Age/degciJJ/YSC+aRAPi0Dhnf3bV4cbdtikY96hONpctxFkr9sqmFG3aAh81+2hOlQfIYZK4BMNYFLmijcA6sFDW2ITck63bfWLV/LlxTPHSW4Kmk9nylExzPRFbkgsVA7Ifh9mRi+fCGrYFA4nfdQNV2WYVNDaSSQm542Sc4b/MpU57R2lQfOljwMfa2tklOJq9LhVXC1JOySp/L+N/fepjPiuKGqZZtNb+T9QSwMEFAAAAAgASh+JXS6kwbEqAQAARgIAABEAAABkb2NQcm9wcy9jb3JlLnhtbI2RQU/DIBTH7yZ+h4Z7C2VuTtJ2B81OmiyxZsYboW8bsVACaLdvL61rN5cdPML7vR9/3ssWe1VH32CdbHSO0oSgCLRoKqm3OXorl/EcRc5zXfG60ZCjAzi0KG5vMmGYaCysbGPAegkuCibtmDA52nlvGMZO7EBxlwRCh+KmsYr7cLRbbLj45FvAlJAZVuB5xT3HnTA2oxEdlZUYlebL1r2gEhhqUKC9w2mS4hPrwSp3taGvnJFK+oOBq+hQHOm9kyPYtm3STno05E/x+8vza//VWOpuVgJQ0c2n5s6vrNQeqoISOotTGpN5SaaMEkYePjJ8AWXH9ExY4OEiCq+y34xDZT15fCqX6OS7LwntfHdp8F30n4QqbHQj/2ccEtLpmXEQFH3ov5svfgBQSwMEFAAAAAgASh+JXTmcaLi3AQAAOwQAABAAAABkb2NQcm9wcy9hcHAueG1snVRLbtswEN0X6B1U7mMqjZEWBsUgcNpm0Y9RK+mymFIji4hECuRYsHuKHqoHKyXFspw4QdvdfJ7ezDzOSFxsqjJq0HltTcJOJzGL0CibabNK2E36/uQtizyByaC0BhO2Rc8u5MsXYuFsjY40+ihQGJ+wgqiece5VgRX4SUibkMmtq4CC61bc5rlWeGXVukJD/HUcn3PcEJoMs5N6IGQ946yh/yXNrGr787fptg58UlzWdakVUJhSftLKWW9zit5tFJaCj5MiEC1RrZ2mrYwFH7tiqaDEeSCWOZQeBd8HxDVCK9oCtPNSNDRrUJF1kdc/g2xTFv0Aj207CWvAaTDEeljvdHZZe3Lym3V3vkAkL/gQ7MwxdmzrqTzrAMF4FthzfYYKs+grmBX+S4np8RJ8mDXYhyqkmkr0X/IFODoiypuxKF0PbNTlBw12khbrcYeHyXmhjybnv39Nnv4qUL5aOG3o+6VDeJLgHtOP8GwPf4nc132MPNDwgWoftbnzN3Vqr4Bwt3iHQbEswGEWdnVYzCEgroO8rmzx86J98myHeZxoz+S2/xfI0/NJfBbH3XXsYoLvr17+AVBLAQIUAxQAAAAIAEofiV18bJgWVwEAAKAFAAATAAAAAAAAAAAAAACAAQAAAABbQ29udGVudF9UeXBlc10ueG1sUEsBAhQDFAAAAAgASh+JXbVVMCPrAAAATAIAAAsAAAAAAAAAAAAAAIABiAEAAF9yZWxzLy5yZWxzUEsBAhQDFAAAAAgASh+JXd4J/Sj3AAAA1AMAABoAAAAAAAAAAAAAAIABnAIAAHhsL19yZWxzL3dvcmtib29rLnhtbC5yZWxzUEsBAhQDFAAAAAgASh+JXU5QnEwAAgAAlQQAAA8AAAAAAAAAAAAAAIABywMAAHhsL3dvcmtib29rLnhtbFBLAQIUAxQAAAAIAEofiV11Pplp6gUAAIwaAAATAAAAAAAAAAAAAACAAfgFAAB4bC90aGVtZS90aGVtZTEueG1sUEsBAhQDFAAAAAgASh+JXdQiFKFPCgAAXj0AABgAAAAAAAAAAAAAAIABEwwAAHhsL3dvcmtzaGVldHMvc2hlZXQyLnhtbFBLAQIUAxQAAAAIAEofiV0rr4TnkAoAAIU4AAAYAAAAAAAAAAAAAACAAZgWAAB4bC93b3Jrc2hlZXRzL3NoZWV0My54bWxQSwECFAMUAAAACABKH4ldKZHP4vcLAABLQQAAGAAAAAAAAAAAAAAAgAFeIQAAeGwvd29ya3NoZWV0cy9zaGVldDEueG1sUEsBAhQDFAAAAAgASh+JXTiwlUaRCQAA4pEAAA0AAAAAAAAAAAAAAIABiy0AAHhsL3N0eWxlcy54bWxQSwECFAMUAAAACABKH4ldvRlK5CoJAAB0HwAAFAAAAAAAAAAAAAAAgAFHNwAAeGwvc2hhcmVkU3RyaW5ncy54bWxQSwECFAMUAAAACABKH4ldLqTBsSoBAABGAgAAEQAAAAAAAAAAAAAAgAGjQAAAZG9jUHJvcHMvY29yZS54bWxQSwECFAMUAAAACABKH4ldOZxouLcBAAA7BAAAEAAAAAAAAAAAAAAAgAH8QQAAZG9jUHJvcHMvYXBwLnhtbFBLBQYAAAAADAAMAAwDAADhQwAAAAA=';
+const n0=v=>typeof v==='number'&&isFinite(v)?Math.round(v*1000)/1000:0;
+const RND=x=>{const s=x<0?-1:1;return s*Math.floor(Math.abs(x)+0.5+1e-9)};
+/* Giao.Thu: dòng mẫu -> dòng trang "Phụ lục DT THU 2027 (21 xã)" (cột NSNN, NSĐP) */
+const THU_IN={14:10,15:11,16:12,17:13,19:15,20:16,21:17,22:18,24:20,25:22,26:24,27:26,29:28,30:29,31:30,32:31,33:32,34:33,35:34,36:35,39:37,40:39,41:40,42:41,43:42,44:43,45:44,46:45,48:47,49:48,50:51,52:53,53:54,54:55,55:56,56:57};
+const THU_D=[14,15,16,17,19,20,21,22,24,25,26,27,29,30,31,32,33,34,35,39,40,41,42,43,44,45,52,53,54,55,56]; /* ô NSĐP = ROUND(C×E) */
+const THU_CK={9:5,10:6,11:7,12:8,13:9,18:14,23:19,28:27,36:35,37:36,39:37,46:45,50:51,51:52,52:53}; /* ô tổng so với link */
+/* Giao.Chi: dòng mẫu -> dòng trang "DT CHI 2027 (21 xã)" */
+const CHI_IN={12:7,13:8,18:12,19:13,20:14,22:16,23:17,24:18,25:19,26:20,27:21,28:22,29:23,30:27,31:28,32:29,33:30,34:31,52:38,54:39,57:43,58:44,60:47,61:48,62:49,63:50,64:51};
+const CHI_CK={9:4,10:5,11:6,15:9,17:11,21:15,35:32,36:33,37:34,38:35,39:36,51:37,53:39,55:41,56:42,59:46};
+/* CĐ.: dòng mẫu -> dòng trang "CÂN ĐỐI (21 xã)" */
+const CD_IN={16:10,17:11,19:13,25:19,28:20,39:33,41:35,46:40,47:41,53:47,54:48};
+const CD_CK={10:4,11:5,12:6,13:7,14:8,15:9,18:12,20:14,21:15,22:16,23:17,24:18,29:21,30:22,31:23,32:24,33:25,34:26,35:27,36:28,37:29,38:30,40:34,42:36,43:37,44:38,45:39,48:43,51:45,52:46,55:49};
+const XS={'Giao.Thu':'xl/worksheets/sheet1.xml','Giao.Chi':'xl/worksheets/sheet2.xml','CĐ.':'xl/worksheets/sheet3.xml'};
+const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const cr=ref=>{const m=/^([A-Z]+)(\d+)$/.exec(ref);let c=0;for(const ch of m[1])c=c*26+ch.charCodeAt(0)-64;return [+m[2],c]};
+/* đọc ô của một sheet: ref -> {s, t, v, f} */
+function parseSheet(x,ss){const cells={};
+  x.replace(/<c r="([A-Z]+\d+)"([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g,(_,ref,at,body)=>{
+    const s=(/ s="(\d+)"/.exec(at)||[])[1],t=(/ t="(\w+)"/.exec(at)||[])[1];body=body||'';
+    const fm=/<f[^>]*>([\s\S]*?)<\/f>|<f[^>]*\/>/.exec(body),vm=/<v>([\s\S]*?)<\/v>/.exec(body),im=/<t[^>]*>([\s\S]*?)<\/t>/.exec(body);
+    let v=null;if(t==='s'&&vm)v=ss[+vm[1]];else if(t==='inlineStr'&&im)v=im[1];else if(t==='str'&&vm)v=vm[1];else if(vm)v=+vm[1];
+    cells[ref]={s,t,v,f:fm?(fm[1]!=null?fm[1].replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>'):'#SHARED'):null};
+    return ''});
+  return cells}
+/* tính lại công thức (dạng đơn giản có trong mẫu: + - * / SUM ROUND IF, so sánh, tham chiếu sheet khác) */
+function evaluate(book){
+  const memo={},busy={};
+  const get=(sh,ref)=>{ref=ref.replace(/\$/g,'');const key=sh+'!'+ref;if(key in memo)return memo[key];
+    const c=book[sh][ref];if(!c)return memo[key]=null;
+    if(!c.f)return memo[key]=c.v;
+    if(busy[key])throw new Error('vòng lặp công thức '+key);busy[key]=1;
+    const r=calc(sh,c.f);busy[key]=0;return memo[key]=r};
+  const val=x=>x==null||x===''?0:typeof x==='string'?x:x;
+  const num=x=>typeof x==='number'?x:typeof x==='boolean'?+x:0;
+  const calc=(sh,f)=>{
+    let js=f.replace(/^\+/,'')
+      .replace(/((?:'[^']+'|[A-Za-zĐđ.]+)!)?\$?([A-Z]+)\$?(\d+):\$?([A-Z]+)\$?(\d+)/g,(m,s,c1,r1,c2,r2)=>`RG(${JSON.stringify(s?s.replace(/'|!/g,''):sh)},"${c1}",${r1},"${c2}",${r2})`)
+      .replace(/((?:'[^']+'|[A-Za-zĐđ.]+)!)?\$?([A-Z]{1,2})\$?(\d+)(?![\d(])/g,(m,s,c,r)=>`G(${JSON.stringify(s?s.replace(/'|!/g,''):sh)},"${c}${r}")`)
+      .replace(/<>/g,'!=').replace(/([^<>!=])=(?!=)/g,'$1==').replace(/\bTRUE\b/g,'true').replace(/\bFALSE\b/g,'false');
+    const G=(s,r)=>val(get(s,r));
+    const RG=(s,c1,r1,c2,r2)=>{const o=[];for(let r=r1;r<=r2;r++)o.push(num(val(get(s,c1+r))));return o};
+    const SUM=(...a)=>a.flat().reduce((t,x)=>t+num(x),0),ROUND=(x,d)=>{const p=Math.pow(10,d||0);return RND(num(x)*p)/p},IF=(c,a,b)=>c?a:b;
+    return Function('G','RG','SUM','ROUND','IF','return ('+js+')')(G,RG,SUM,ROUND,IF)};
+  const out={};Object.keys(book).forEach(sh=>{out[sh]={};Object.keys(book[sh]).forEach(ref=>{if(book[sh][ref].f)out[sh][ref]=get(sh,ref)})});
+  return {get:(sh,ref)=>get(sh,ref),out};
+}
+/* ghi một ô vào xml sheet (giữ kiểu định dạng s của ô mẫu nếu không chỉ định) */
+function putCell(x,ref,o){
+  const [r]=cr(ref),rowRe=new RegExp(`(<row r="${r}"[^>]*>)([\\s\\S]*?)(</row>)`);
+  const m=rowRe.exec(x);if(!m)throw new Error('mẫu thiếu dòng '+r);
+  const cellRe=new RegExp(`<c r="${ref}"([^>]*?)(?:/>|>[\\s\\S]*?</c>)`);const cm=cellRe.exec(m[2]);
+  const s=o.s!=null?o.s:cm?(/ s="(\d+)"/.exec(cm[1])||[])[1]:null,sa=s!=null?` s="${s}"`:'';
+  let xml;
+  if(o.f!=null){const isS=typeof o.v==='string',isB=typeof o.v==='boolean';xml=`<c r="${ref}"${sa}${isS?' t="str"':isB?' t="b"':''}><f>${esc(o.f)}</f>${o.v==null?'':`<v>${isS?esc(o.v):isB?+o.v:o.v}</v>`}</c>`}
+  else if(typeof o.v==='string')xml=`<c r="${ref}"${sa} t="inlineStr"><is><t xml:space="preserve">${esc(o.v)}</t></is></c>`;
+  else if(o.v==null)xml=`<c r="${ref}"${sa}/>`;
+  else xml=`<c r="${ref}"${sa}><v>${o.v}</v></c>`;
+  let body;
+  if(cm)body=m[2].replace(cm[0],xml);
+  else{const col=cr(ref)[1],parts=m[2].match(/<c r="[A-Z]+\d+"[^>]*?(?:\/>|>[\s\S]*?<\/c>)/g)||[];let i=parts.findIndex(p=>cr(/r="([A-Z]+\d+)"/.exec(p)[1])[1]>col);if(i<0)i=parts.length;parts.splice(i,0,xml);body=parts.join('')}
+  return x.replace(m[0],m[1]+body+m[3]);
+}
+/* d = TC.dt27.src(xa): {xa, tp, chi, cd, raw} */
+function plan(d){
+  const tp=d.raw.tp21,ch=d.raw.chi,cd=d.raw.cd,T=(r,k)=>n0((tp[r-1]||[])[d.tp+k]),C=r=>n0((ch[r-1]||[])[d.chi]),K=r=>n0((cd[r-1]||[])[d.cd]);
+  const ed={'Giao.Thu':{},'Giao.Chi':{},'CĐ.':{}},yellow=[],chk=[];
+  const xa=String(d.xa).replace(/\s+/g,' ').trim();
+  ed['Giao.Thu'].A3={v:xa.toUpperCase()};
+  ed['CĐ.'].C6={v:xa};ed['CĐ.'].C7={v:xa};
+  Object.entries(THU_IN).forEach(([r,s])=>{const v=T(s,0);ed['Giao.Thu']['C'+r]={v:v||null}});
+  /* NSĐP: ROUND(C×E), giữ đúng số link (H 09/12: "đảm bảo số khớp trên link") */
+  const E={};
+  THU_D.forEach(r=>{ed['Giao.Thu']['D'+r]={f:`ROUND(C${r}*E${r},0)`}});
+  ed['Giao.Thu'].D52={f:'ROUND(C52*E52,0)'};
+  /* Trung ương = NSNN − NSĐP (H 09/12) */
+  ed['Giao.Thu'].C37={f:'C36-D36'};ed['Giao.Thu'].C47={f:'C46-D46'};ed['Giao.Thu'].C51={f:'C50-D50'};
+  return {ed,yellow,chk,T,C,K,xa};
+}
+async function build(d){
+  if(!d||d.tp==null||d.chi==null||d.cd==null)throw new Error('Xã này chưa có đủ số thu, chi, cân đối trên sheet');
+  const z=await JSZip.loadAsync(TPL,{base64:true});
+  const ssx=await z.file('xl/sharedStrings.xml').async('string');
+  const ss=[];ssx.replace(/<si>([\s\S]*?)<\/si>/g,(_,b)=>{ss.push((b.match(/<t[^>]*>([\s\S]*?)<\/t>/g)||[]).map(t=>t.replace(/<[^>]+>/g,'')).join('').replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>'));return ''});
+  const xml={},book={};
+  for(const sh in XS){xml[sh]=await z.file(XS[sh]).async('string');book[sh]=parseSheet(xml[sh],ss)}
+  const P=plan(d),{ed,T,C,K}=P;
+  Object.entries(CHI_IN).forEach(([r,s])=>{ed['Giao.Chi']['C'+r]={v:C(s)||null}});
+  Object.entries(CD_IN).forEach(([r,s])=>{ed['CĐ.']['C'+r]={v:K(s)||null}});
+  const apply=()=>{for(const sh in ed)for(const ref in ed[sh]){const o=ed[sh][ref],c=book[sh][ref]||(book[sh][ref]={});c.f=o.f||null;c.v=o.f?null:o.v;c.t=typeof o.v==='string'?'inlineStr':null}};
+  apply();
+  for(const sh in book)for(const ref in book[sh])if(book[sh][ref].f==='#SHARED')throw new Error('mẫu còn công thức dùng chung ở '+sh+'!'+ref);
+  /* ±1: so ô NSĐP với link, thêm phần chênh vào công thức và tô vàng */
+  let ev=evaluate(book);
+  THU_D.forEach(r=>{const L=T(THU_IN[r],1),got=n0(ev.get('Giao.Thu','D'+r)),df=Math.round(L-got);
+    if(df){ed['Giao.Thu']['D'+r]={f:`ROUND(C${r}*E${r},0)${df>0?'+':''}${df}`,yellow:1};P.yellow.push({r,df,name:book['Giao.Thu']['B'+r]&&book['Giao.Thu']['B'+r].v})}});
+  apply();ev=evaluate(book);
+  /* so mọi ô tổng và ô chi tiết với link */
+  const bad=[],cmp=(sh,ref,want,lab)=>{const got=n0(ev.get(sh,ref));if(Math.abs(got-want)>0.5)bad.push(`${sh}!${ref} (${lab}) ${got} ≠ link ${want}`)};
+  Object.entries(Object.assign({},THU_IN,THU_CK)).forEach(([r,s])=>{cmp('Giao.Thu','C'+r,T(s,0),'NSNN');if(r!=='37'&&r!=='51'&&r!=='47')cmp('Giao.Thu','D'+r,T(s,1),'NSĐP')});
+  Object.entries(Object.assign({},CHI_IN,CHI_CK)).forEach(([r,s])=>cmp('Giao.Chi','C'+r,C(s),'chi'));
+  Object.entries(Object.assign({},CD_IN,CD_CK)).forEach(([r,s])=>cmp('CĐ.','C'+r,K(s),'cân đối'));
+  if(Math.abs(n0(ev.get('CĐ.','C49'))+n0(ev.get('CĐ.','C50'))-K(44))>0.5)bad.push('CĐ. C49+C50 (02 đề án giáo dục) lệch link'); /* link gộp mầm non + phổ thông */
+  if(ev.get('Giao.Thu','D61')!==true)bad.push('Giao.Thu D61 (kiểm tổng NSĐP) không TRUE');
+  if(n0(ev.get('CĐ.','C35'))!==K(27))bad.push('CĐ. C35 (kiểm CTMT) lệch');
+  /* ghi xml: ô sửa + giá trị tính sẵn cho mọi công thức */
+  let st=await z.file('xl/styles.xml').async('string');const yS={};
+  if(P.yellow.length){const fills=/<fills count="(\d+)">([\s\S]*?)<\/fills>/.exec(st),fid=+fills[1];
+    st=st.replace(fills[0],`<fills count="${fid+1}">${fills[2]}<fill><patternFill patternType="solid"><fgColor rgb="FFFFFF00"/><bgColor indexed="64"/></patternFill></fill></fills>`);
+    const xf=/<cellXfs count="(\d+)">([\s\S]*?)<\/cellXfs>/.exec(st),list=xf[2].match(/<xf [^>]*?(?:\/>|>[\s\S]*?<\/xf>)/g),add=[];
+    P.yellow.forEach(y=>{const s=book['Giao.Thu']['D'+y.r].s;if(s==null||yS[s]!=null)return;
+      let x=list[+s].replace(/fillId="\d+"/,`fillId="${fid}"`);if(!/applyFill=/.test(x))x=x.replace('<xf ','<xf applyFill="1" ');else x=x.replace(/applyFill="\d"/,'applyFill="1"');
+      add.push(x);yS[s]=list.length+add.length-1});
+    st=st.replace(xf[0],`<cellXfs count="${list.length+add.length}">${xf[2]}${add.join('')}</cellXfs>`);z.file('xl/styles.xml',st)}
+  for(const sh in XS){let x=xml[sh];
+    for(const ref in book[sh]){const c=book[sh][ref],o=ed[sh][ref];
+      if(c.f)x=putCell(x,ref,{f:c.f,v:ev.out[sh][ref],s:o&&o.yellow?yS[c.s]:null});
+      else if(o)x=putCell(x,ref,{v:o.v})}
+    z.file(XS[sh],x)}
+  const blob=await z.generateAsync({type:'blob',compression:'DEFLATE',mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+  return {blob,bad,yellow:P.yellow};
+}
+TC.giao={build,evaluate,parseSheet};
 })();
