@@ -3985,7 +3985,7 @@ async function build(d){
   if(Math.abs(n0(ev.get('CĐ.','C11'))-n0(ev.get('Giao.Thu','D9')))>0.5)bad.push('CĐ. C11 khác tổng NSĐP Giao.Thu D9');
   /* 4. dòng xóa */
   const z0=(sh,r,cols)=>cols.every(c=>!n0(ev.get(sh,c+r)));
-  const del={'Giao.Thu':[],'Giao.Chi':[15,27,28,29,30,31,32,33,34,35,36,37],'CĐ.':[6,7,27,28,58]};
+  const del={'Giao.Thu':[],'Giao.Chi':[15,27,28,29,30,31,32,33,34,35,36,37,53],'CĐ.':[6,7,27,28,58]};
   if(z0('Giao.Thu',39,['C','D'])&&z0('Giao.Thu',40,['C','D']))del['Giao.Thu'].push(39,40);
   if(z0('Giao.Chi',41,['C']))del['Giao.Chi'].push(41);
   if(z0('CĐ.',43,['C']))del['CĐ.'].push(43);
