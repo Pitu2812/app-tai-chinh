@@ -168,9 +168,10 @@ function doc3(n,full){const tr=Math.floor(n/100),ch=Math.floor(n/10)%10,dv=n%10,
   return w.join(' ')}
 function bangChu(n){n=Math.round(+n||0);if(!n)return 'Không đồng';const units=['','nghìn','triệu','tỷ'],g=[];let x=n;
   while(x){g.push(x%1000);x=Math.floor(x/1000)}
-  const parts=[];
-  for(let i=g.length-1;i>=0;i--){if(!g[i])continue;let u=units[i%4]||'';if(i>=4)u=(units[i%4]?units[i%4]+' ':'')+'tỷ';parts.push((doc3(g[i],i<g.length-1)+(u?' '+u:'')).trim())}
-  const s=parts.join(', ')+' đồng';return s[0].toUpperCase()+s.slice(1)}
+  const parts=[],idx=[];
+  for(let i=g.length-1;i>=0;i--){if(!g[i])continue;let u=units[i%4]||'';if(i>=4)u=(units[i%4]?units[i%4]+' ':'')+'tỷ';parts.push((doc3(g[i],i<g.length-1)+(u?' '+u:'')).trim());idx.push(i)}
+  /* thể thức H chỉnh 10/12/2026: phẩy sau tỷ, triệu; không phẩy giữa nghìn và nhóm cuối */
+  const s=parts.map((p,k)=>k===0?p:(idx[k-1]===1?' ':', ')+p).join('')+' đồng';return s[0].toUpperCase()+s.slice(1)}
 const chuanChu=s=>nfc(s).toLowerCase().split('ngàn').join('nghìn').split('linh').join('lẻ').replace(/[\s,]+/g,' ').replace(/^[\s.()]+|[\s.()]+$/g,'');
 
 /* gọi máy chủ */
@@ -329,6 +330,7 @@ function dmXa(ten){return S.dmIdx[xaKey(ten)]||null}
 
 function textMotXa(d,o){const x=dmXa(d.ds_xa[0])||{cap:'xã',pgd:'',ky:''};const cap=x.cap,tenx=cap+' '+d.ds_xa[0],pgd=o.pgd||x.pgd,pb=pgdBody(pgd);
   const md=o.muc_dich;let them,de;if(/^dự án/.test(md)){them=' thực hiện '+md;de='thực hiện '+md}else{them=' kinh phí '+md;de=md}
+  if(o.ct&&o.ct.length)them='';/* quyết định nhiều khoản: tiêu đề chỉ ghi tên xã (H chỉnh 10/12/2026) */
   if(d.theo_qd)de+=' theo '+d.theo_qd;
   const T={tieu_de:'Về việc bổ sung có mục tiêu năm 2026 cho ngân sách '+tenx+them,cc1:CC_TT133,
     cc2:'Căn cứ Quyết định số '+d.so+'/QĐ-UBND ngày '+d.ngay+' của UBND tỉnh '+lower1(d.trich_yeu)+'.',
