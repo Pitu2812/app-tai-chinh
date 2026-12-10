@@ -583,8 +583,13 @@ async function capNhat(){if(!S.Ds.length)return;const my={};capNhatDang=my;
     $('#btnWord').disabled=$('#btnDrive').disabled=thieu.length>0;$('#btnExcel').classList.toggle('hide',S.kind!=='nhieu');$('#btnExcel').disabled=thieu.length>0;
     $('#btnReset').classList.toggle('hide',!Object.keys(S.edits).length)}
   catch(e){console.error(e);$('#checkBox').innerHTML='<div class="msg bad">Chưa soạn được: '+esc(e.message||e)+'</div>'}}
-function tenTep(ext){const d=S.Ds[0],k=S.kind;const ten=k==='vptu'?S.o.dv:(k==='mot'?d.ds_xa[0]:d.ds_xa.length+' xa phuong');
-  return 'TB '+S.Ds.map(x=>x.so).join('-')+' '+ten+(ext==='xlsx'?' phu luc':'')+'.'+ext}
+/* tên tệp theo H (10/12/2026): CKS_TB BSCMT Thanh Hoa (QD 23475); CKS_TB_BSDT VPTU (QD 21941); nhiều xã: CKS_TB BSCMT xa phuong (QD 19352) */
+const khongDau=s=>nfc(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/Đ/g,'D').replace(/[\\/:*?"<>|]/g,' ').replace(/\s+/g,' ').trim();
+function tenTep(ext){const d=S.Ds[0],k=S.kind,qd='(QD '+S.Ds.map(x=>x.so).join(', ')+')';let t;
+  if(k==='vptu'){const dv=S.o.dv||'';t='CKS_TB_BSDT '+(/^Văn phòng Tỉnh ủy$/i.test(dv.trim())?'VPTU':khongDau(dv))}
+  else if(k==='mot')t='CKS_TB BSCMT '+khongDau(d.ds_xa[0]);
+  else t='CKS_TB BSCMT '+(d.ds_xa.length<=3?khongDau(d.ds_xa.join(', ')):'xa phuong');
+  return t+' '+qd+(ext==='xlsx'?' phu luc':'')+'.'+ext}
 async function xuatWord(){const r=await taoBan();return dongGoi(r.m)}
 async function xuatExcel(){return excelPhuLuc(S.pl,S.o)}
 
