@@ -4,7 +4,8 @@
  * cho xem trước, sửa trực tiếp, xuất Word (tải về máy) và chỉ lưu Drive khi bấm "Lưu vào Drive".
  *
  * Việc đọc quyết định, soạn Word, Excel và kiểm tra số đều chạy trong trình duyệt (không gọi AI, không tốn token).
- * Máy chủ chỉ làm 3 việc: đăng nhập, gửi mẫu Word/Excel và danh mục 96 xã phường, lưu tệp vào Drive khi được bấm.
+ * Máy chủ chỉ làm: đăng nhập, gửi mẫu Word/Excel và danh mục 96 xã phường, lưu tệp vào Drive khi được bấm,
+ * lưu danh mục dùng chung, nguyên tắc kiểm tra và bản nháp gọn (JSON) để mở được ở máy khác.
  *
  * Tài khoản: lần đầu mở link, người mở tạo tài khoản quản trị (tên đăng nhập, mật khẩu).
  * Quản trị thêm, xoá tài khoản khác trong thẻ "Tài khoản". Mật khẩu chỉ lưu dạng băm.
@@ -41,6 +42,11 @@ function api(q) {
       case 'luu': return out_(luu_(o, u));
       case 'quyTac': return out_(quyTac_());
       case 'luuQuyTac': return out_(luuQuyTac_(o, u));
+      case 'dmChung': return out_(dmChung_());
+      case 'luuDmChung': return out_(luuDmChung_(o, u));
+      case 'nhapDs': return out_(nhapDs_(u));
+      case 'nhapLuu': return out_(nhapLuu_(o, u));
+      case 'nhapXoa': return out_(nhapXoa_(o, u));
       case 'dsTaiKhoan': return out_(dsTaiKhoan_(u));
       case 'themTaiKhoan': return out_(themTaiKhoan_(o, u));
       case 'xoaTaiKhoan': return out_(xoaTaiKhoan_(o, u));
@@ -73,6 +79,66 @@ function luuQuyTac_(o, me) {
   if (t.length > 8500) return { ok: false, msg: 'Danh sách nguyên tắc quá dài, bạn bớt vài nguyên tắc nhé.' };
   PropertiesService.getScriptProperties().setProperty('QUY_TAC', t);
   return { ok: true };
+}
+
+/* ---------- danh mục dùng chung (App Văn bản vòng 2, KK37 21/12/2026) ----------
+   dp: danh mục mã dự phòng; nguon: đoạn mã nguồn tỉnh cho phiếu TABMIS; pp: phó phòng Ngân sách phụ trách từng xã.
+   Lưu Script Properties (DM_DP, DM_NGUON, DM_PP). Mọi tài khoản đọc; chỉ quản trị sửa. */
+var DM_KHOA = { dp: 'DM_DP', nguon: 'DM_NGUON', pp: 'DM_PP' };
+function dmChung_() {
+  var p = PropertiesService.getScriptProperties(), out = { ok: true };
+  Object.keys(DM_KHOA).forEach(function (k) {
+    var t = p.getProperty(DM_KHOA[k]);
+    try { out[k] = t ? JSON.parse(t) : null; } catch (e) { out[k] = null; }
+  });
+  return out;
+}
+function luuDmChung_(o, me) {
+  if (me.role !== 'admin') return { ok: false, msg: 'Chỉ quản trị sửa được danh mục.' };
+  var khoa = DM_KHOA[o.loai];
+  if (!khoa) return { ok: false, msg: 'Không rõ loại danh mục.' };
+  if (o.ds === null || typeof o.ds !== 'object') return { ok: false, msg: 'Danh mục không hợp lệ.' };
+  var t = JSON.stringify(o.ds);
+  if (t.length > 8500) return { ok: false, msg: 'Danh mục quá dài.' };
+  PropertiesService.getScriptProperties().setProperty(khoa, t);
+  return { ok: true };
+}
+
+/* ---------- bản nháp trên máy chủ: mỗi tài khoản một tệp JSON nhỏ trong "APP THONG BAO/nhap" ----------
+   Chỉ lưu thông tin gọn (số QĐ, xã, số tiền, chỗ sửa), không lưu tệp quyết định. Tối đa 60 bản mỗi tài khoản. */
+function nhapFile_(u) {
+  var p = PropertiesService.getScriptProperties(), k = 'NHAP_' + u.username, id = p.getProperty(k);
+  if (id) try { var f0 = DriveApp.getFileById(id); if (!f0.isTrashed()) return f0; } catch (e) {}
+  var root = folderByName_(DriveApp.getRootFolder(), TB.ROOT_NAME), dir = folderByName_(root, 'nhap');
+  var name = u.username + '.json', it = dir.getFilesByName(name), f = null;
+  while (it.hasNext()) { var x = it.next(); if (!x.isTrashed()) { f = x; break; } }
+  if (!f) f = dir.createFile(name, '[]', 'application/json');
+  p.setProperty(k, f.getId());
+  return f;
+}
+function docNhap_(f) { try { var d = JSON.parse(f.getBlob().getDataAsString('UTF-8') || '[]'); return Array.isArray(d) ? d : []; } catch (e) { return []; } }
+function nhapDs_(u) { return { ok: true, ds: docNhap_(nhapFile_(u)) }; }
+function nhapLuu_(o, u) {
+  var rec = o.rec;
+  if (!rec || !rec.id) return { ok: false, msg: 'Thiếu bản nháp.' };
+  var lock = LockService.getScriptLock(); lock.waitLock(10000);
+  try {
+    var f = nhapFile_(u), ds = docNhap_(f).filter(function (x) { return x && x.id !== rec.id; });
+    ds.unshift(rec);
+    ds = ds.slice(0, 60);
+    var t = JSON.stringify(ds);
+    while (t.length > 4000000 && ds.length > 1) { ds.pop(); t = JSON.stringify(ds); }
+    f.setContent(t);
+    return { ok: true };
+  } finally { lock.releaseLock(); }
+}
+function nhapXoa_(o, u) {
+  var lock = LockService.getScriptLock(); lock.waitLock(10000);
+  try {
+    var f = nhapFile_(u), ds = docNhap_(f).filter(function (x) { return x && x.id !== o.id; });
+    f.setContent(JSON.stringify(ds));
+    return { ok: true };
+  } finally { lock.releaseLock(); }
 }
 
 /* ---------- lưu vào Drive: chỉ khi người dùng bấm ---------- */

@@ -160,6 +160,46 @@ nav.danBai a:hover{background:var(--acs)}nav.danBai a.ed{border-left-color:var(-
   aside.side .brand{padding:0 6px 0 0}aside.side .brand div{display:none}aside.side .brand small,nav.menu .grp,aside.side .foot #who{display:none}
   nav.menu{flex-direction:row}nav.menu button{white-space:nowrap;padding:8px}aside.side .foot{margin:0;border:0;padding:0}
   header.top{position:static}.actBar{margin:0 -16px -16px}}
+/* KK37 vòng 2 (H duyệt 21/12): chữ dễ đọc hơn, bước 3 gọn, mã dự phòng nhiều mã, phiếu TABMIS */
+body{line-height:1.6}
+.card{padding:18px 20px}
+.card h2{font-size:17px}
+label.f{font-size:13.5px;color:#55657b;gap:4px}
+label.f input,label.f select,label.f textarea{padding:8px 10px;font-size:15px}
+table.t{font-size:14.5px}
+table.t th,table.t td{padding:8px 10px}
+.f3{display:grid;grid-template-columns:minmax(0,2fr) minmax(70px,.6fr) minmax(0,1fr);gap:12px}
+.f2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-top:12px}
+@media (max-width:640px){.f3,.f2{grid-template-columns:1fr}}
+.qdRow{border-top:1px solid var(--ln);border-bottom:1px solid var(--ln);padding:10px 0;margin-top:12px}
+.qdRow+.qdRow{margin-top:0;border-top:0}
+.qdRow .l1{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center}
+.qdRow .l1 .tien{margin-left:auto;font-weight:700;font-variant-numeric:tabular-nums}
+.qdRow .l2{color:var(--mut);font-size:14px;margin-top:2px}
+.i.vang{background:#f5b400;border-color:#f5b400;color:#fff;font-style:normal;font-family:Georgia,serif;vertical-align:middle;margin-left:4px}
+.i.vang:hover::after,.i.vang:focus::after{width:340px;left:auto;right:-8px;transform:none;background:#fffaf0;color:#5b3d00;border:1px solid #f0c060;box-shadow:0 6px 18px rgba(0,0,0,.14);font-size:13px}
+.full{margin-top:12px}
+textarea.autog{overflow:hidden;resize:none;min-height:0!important}
+.dpBox{margin-top:12px;border:1px solid var(--ln);border-radius:10px;padding:10px 12px}
+.dpBox.need{border-color:var(--warn);background:#fffaf0}
+.dpBox .tt{font-size:13.5px;color:#55657b;margin-bottom:6px;display:flex;align-items:center;gap:6px}
+.dpOpt{display:flex;align-items:center;gap:10px;padding:7px 10px;border:1.5px solid var(--ln);border-radius:8px;margin-bottom:6px;cursor:pointer;background:#fff;flex-wrap:wrap}
+.dpOpt.on{border-color:var(--ac);background:var(--acs)}
+.dpOpt b{min-width:120px}
+.dpOpt .mo{font-size:13px;color:var(--mut);flex:1;min-width:120px}
+.dpOpt .goi{font-size:12px;color:var(--warn);font-weight:600}
+.dpOpt input[type=text]{width:170px;text-align:right;font:inherit;border:1px solid var(--ln);border-radius:6px;padding:3px 8px;background:#fff}
+.ptr{margin-top:12px;background:#f3f6fa;border-radius:8px;padding:8px 12px;font-size:13.5px;color:#44546a}
+.ovDrop{position:fixed;inset:0;background:rgba(15,95,176,.12);border:3px dashed var(--ac);z-index:50;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:700;color:var(--ac);pointer-events:none}
+.tabmis td.ma{font-family:Consolas,Menlo,monospace;font-size:13px;white-space:nowrap}
+.tabmis tr.ng td{font-weight:600}
+.tabmis tr.con td.ma{padding-left:28px}
+.subtabs{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}
+.subtabs button{font:inherit;border:1px solid var(--ln);background:#fff;border-radius:99px;padding:5px 14px;cursor:pointer}
+.subtabs button.on{background:var(--acs);border-color:var(--ac);color:var(--ac);font-weight:600}
+table.t input.pp{min-width:170px}
+.t td input,.t td select{padding:7px 7px}
+.t td input[data-f=tien]{min-width:118px}
 </style>
 </head>
 <body>
@@ -167,8 +207,8 @@ nav.danBai a:hover{background:var(--acs)}nav.danBai a.ed{border-left-color:var(-
 <div id="appRoot" class="hide">
 <aside class="side"><div class="brand"><span class="logo">VB</span><div><b>App Văn bản</b><small>Tờ trình · Công văn · Thông báo</small></div></div><nav class="menu" id="tabs" aria-label="Menu chính"><button data-t="home" class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg>Trang chủ</button><button data-t="soan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/></svg>Soạn mới</button><button data-t="hoso"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg>Hồ sơ, bản nháp<span class="cnt" id="cntNhap">0</span></button><div class="grp">Kiểm tra</div><button data-t="kiem"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 12l2 2 4-4"/><circle cx="12" cy="12" r="9"/></svg>Kiểm tra văn bản</button><button data-t="quytac"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h7"/><path d="M17 15l2 2 3-4"/></svg>Nguyên tắc kiểm tra</button><div class="grp">Dùng chung</div><button data-t="mau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l3 3v15H6z"/><path d="M9 9h6M9 13h6M9 17h4"/></svg>Mẫu và căn cứ</button><button data-t="dm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6-7-11a7 7 0 0114 0c0 5-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>Danh mục xã, phường</button><button data-t="tk" id="tabTk"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>Tài khoản</button></nav><div class="foot"><span id="who"></span><button class="btn ghost" id="btnOut" style="padding:6px 10px">Đăng xuất</button></div></aside><div class="mainCol"><header class="top"><span class="crumb" id="crumb"><b>Trang chủ</b></span><label class="q" title="Tìm nhanh"><span class="hide">Tìm nhanh</span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="qAll" type="search" placeholder="Tìm bản nháp, xã, số QĐ, số tiền..."></label></header>
 <main>
-<section id="t-home"><div class="pageh"><div><h2>Chào bạn</h2><p>Soạn tờ trình, công văn, thông báo trên một chỗ. Bản đang soạn tự lưu nháp trên máy này.</p></div></div><div class="tiles" id="tiles"></div><div class="quick"><button class="btn" data-new="tb"><svg style="width:18px;height:18px;stroke:#fff;fill:none;stroke-width:2" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H8l-4 4z"/></svg>Thông báo mới</button><button class="btn sec" data-new="tt" disabled title="Giai đoạn 2">Tờ trình mới · giai đoạn 2</button><button class="btn sec" data-new="cv" disabled title="Giai đoạn 3">Công văn mới · giai đoạn 3</button></div><div class="card"><h2>Việc gần đây <span class="i" tabindex="0" data-tip="Mỗi bản đang soạn tự lưu nháp trên trình duyệt của máy này (không lên Drive). Bấm một dòng để soạn tiếp. Giai đoạn 3 sẽ lưu hồ sơ trên máy chủ để mở được ở máy khác.">i</span></h2><div id="homeList"></div><div id="homeXa"></div></div></section>
-<section id="t-hoso" class="hide"><div class="pageh"><div><h2>Hồ sơ, bản nháp</h2><p>Mọi bản đang soạn và đã xuất trên máy này. Giai đoạn 3 sẽ gom tờ trình, quyết định, thông báo của cùng một việc vào một hồ sơ.</p></div></div><div class="card"><div class="row" style="margin-bottom:10px"><label class="f" style="flex:1;max-width:340px">Lọc<input id="hsQ" placeholder="Gõ tên xã, số QĐ, số tiền"></label><label class="f">Trạng thái<select id="hsTt"><option value="">Tất cả</option><option value="nhap">Nháp</option><option value="xuat">Đã xuất</option></select></label></div><div id="hsList"></div></div></section>
+<section id="t-home"><div class="pageh"><div><h2>Chào bạn</h2><p>Soạn tờ trình, công văn, thông báo trên một chỗ. Bản đang soạn tự lưu nháp, đăng nhập ở máy khác vẫn mở được.</p></div></div><div class="tiles" id="tiles"></div><div class="quick"><button class="btn" data-new="tb"><svg style="width:18px;height:18px;stroke:#fff;fill:none;stroke-width:2" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H8l-4 4z"/></svg>Thông báo mới</button><button class="btn sec" data-new="tt" disabled title="Giai đoạn 2">Tờ trình mới · giai đoạn 2</button><button class="btn sec" data-new="cv" disabled title="Giai đoạn 3">Công văn mới · giai đoạn 3</button></div><div class="card"><h2>Việc gần đây <span class="i" tabindex="0" data-tip="Mỗi bản đang soạn tự lưu nháp trên máy này và trên máy chủ (thông tin gọn, không lưu tệp). Đăng nhập ở máy khác vẫn thấy. Bấm một dòng để soạn tiếp.">i</span></h2><div id="homeList"></div><div id="homeXa"></div></div></section>
+<section id="t-hoso" class="hide"><div class="pageh"><div><h2>Hồ sơ, bản nháp</h2><p>Mọi bản đang soạn và đã xuất của tài khoản này. Giai đoạn 3 sẽ gom tờ trình, quyết định, thông báo của cùng một việc vào một hồ sơ.</p></div></div><div class="card"><div class="row" style="margin-bottom:10px"><label class="f" style="flex:1;max-width:340px">Lọc<input id="hsQ" placeholder="Gõ tên xã, số QĐ, số tiền"></label><label class="f">Trạng thái<select id="hsTt"><option value="">Tất cả</option><option value="nhap">Nháp</option><option value="xuat">Đã xuất</option></select></label></div><div id="hsList"></div></div><div class="card"><h2>Theo dõi mã dự phòng <span class="i" tabindex="0" data-tip="Các thông báo đã xuất, chia theo mã dự phòng. Thông báo có nhiều mã thì mỗi mã tính đúng phần tiền của mã đó. Lọc theo tháng xuất.">i</span></h2><div class="row" style="margin-bottom:10px"><label class="f">Tháng xuất<select id="dpThang"></select></label><span class="sp" style="flex:1"></span><button class="btn ghost" id="dpExcel">Xuất Excel</button></div><div id="dpTheoDoi"></div></div></section>
 <section id="t-quytac" class="hide"><div class="pageh"><div><h2>Nguyên tắc kiểm tra</h2><p>Bạn tự thêm nguyên tắc, app rà theo mỗi lần soạn và ở mục Kiểm tra văn bản. Không cần sửa mã.</p></div></div><div class="card"><h2>Thêm nguyên tắc <span class="i" tabindex="0" data-tip="Cụm chữ so không phân biệt hoa thường, bỏ qua khoảng trắng thừa. Mức đỏ là lỗi phải sửa, mức cam là chỗ nên xem lại.">i</span></h2><div id="qtForm"></div></div><div class="card"><h2>Các nguyên tắc đang dùng</h2><div id="qtList"></div></div><div class="card"><h2>App kiểm sẵn (không cần thêm)</h2><ul style="margin:0;padding-left:20px;font-size:14px;line-height:1.8"><li>Tổng tiền thông báo bằng tổng Điều 1 các quyết định</li><li>Bằng chữ khớp số (cả trong quyết định và thông báo)</li><li>Từng khoản, các khoản cộng lại, phụ lục cộng lại</li><li>Số quyết định được dẫn đủ, đoạn "Sở Tài chính thông báo" dẫn đủ các quyết định</li></ul></div></section>
 <section id="t-mau" class="hide"><div class="pageh"><div><h2>Mẫu và căn cứ</h2><p>Mẫu Word, Excel app đang dùng và thư viện căn cứ pháp lý.</p></div></div><div class="card"><h2>Mẫu đang dùng</h2><div id="mauList"></div></div><div class="card"><h2>Thư viện căn cứ <span class="soon">giai đoạn 2</span></h2><p style="margin:0;color:var(--mut);font-size:14px">Số, ngày, trích yếu, còn hiệu lực hay đã được thay; cách ghi theo từng loại văn bản (tờ trình ghi Luật không kèm ngày, dự thảo quyết định có ngày). App sẽ nhắc khi văn bản dẫn căn cứ đã được thay.</p></div></section>
 <section id="t-soan" class="hide">
@@ -193,6 +233,7 @@ nav.danBai a:hover{background:var(--acs)}nav.danBai a.ed{border-left-color:var(-
     <div class="prevWrap"><nav class="danBai" id="danBai" aria-label="Dàn bài"></nav><div class="a4wrap"><div class="a4" id="a4"></div></div></div>
   </div>
   </div>
+  <div class="card hide" id="cTabmis"><h2>Phiếu trình phê duyệt TABMIS <span class="i" tabindex="0" data-tip="App ráp sẵn đoạn mã theo mẫu phiếu bạn gửi ngày 21/12/2026: mỗi nguồn tỉnh một dòng, dưới là các dòng của xã theo từng mã dự phòng (đoạn cuối chuỗi). Đoạn mã nguồn tỉnh cố định theo Danh mục; gặp nguồn chưa có mã thì app báo để bạn cung cấp.">i</span></h2><div id="tabmisBody"></div></div>
   <div class="actBar hide" id="actBar"><span class="saved" id="savedMsg"></span><span class="sp"></span><button class="btn ghost" id="btnSave" title="Ctrl+S">Lưu nháp</button><button class="btn ghost" id="btnCheck" title="Ctrl+Enter">Kiểm tra</button><button class="btn ghost" id="btnReset">Bỏ các chỗ sửa tay</button><button class="btn ghost" id="btnDrive">Lưu vào Drive</button><button class="btn sec hide" id="btnExcel">Xuất phụ lục Excel</button><button class="btn" id="btnWord">Xuất Word</button></div>
 </section>
 
@@ -210,9 +251,9 @@ nav.danBai a:hover{background:var(--acs)}nav.danBai a.ed{border-left-color:var(-
 
 <section id="t-dm" class="hide">
   <div class="card">
-    <h2>Danh mục 96 xã, phường <span class="i" tabindex="0" data-tip="Phòng giao dịch Kho bạc và Phó Giám đốc phụ trách từng xã, phường. Thông báo một xã tự lấy người ký và phòng giao dịch từ bảng này. Nguồn: danh sách bạn gửi ngày 26/11/2026.">i</span></h2>
-    <label class="f" style="max-width:320px">Tìm<input id="dmQ" placeholder="Gõ tên xã, phường hoặc người phụ trách"></label>
-    <div class="scroll" style="margin-top:10px"><table class="t" id="dmT"></table></div>
+    <h2>Danh mục dùng chung <span class="i" tabindex="0" data-tip="Danh mục 96 xã, phường (phòng giao dịch, chuỗi mã hạch toán, người phụ trách), mã dự phòng và đoạn mã nguồn tỉnh cho phiếu TABMIS. Chỉ quản trị sửa được.">i</span></h2>
+    <div class="subtabs" id="dmTabs"><button data-dm="xa" class="on">Xã, phường</button><button data-dm="dp">Mã dự phòng</button><button data-dm="nguon">Nguồn tỉnh (TABMIS)</button></div>
+    <div id="dmBody"></div>
   </div>
 </section>
 
@@ -357,7 +398,7 @@ function chiTietDieu1(d1){const i=d1.indexOf('cụ thể như sau:');if(i<0)retu
   out.forEach(x=>{x.la=!x.cha&&!!x.tien;x.dp=x.la?dpTheoQuyTac(x.txt):''});
   return out}
 /* quy tắc H dặn 10/12/2026: nội dung theo Nghị định 154/2025/NĐ-CP hạch toán mã dự phòng 023, nội dung khác mã 200 */
-function dpTheoQuyTac(txt){return /Nghị định số 154\/2025\/NĐ-CP/.test(txt)?'023':'200'}
+function dpTheoQuyTac(txt){const t=chuanQt(txt||''),ds=S.dmDp||DP_MAC_DINH;for(const e of ds)if(e.tu_khoa&&t.includes(chuanQt(e.tu_khoa)))return e.ma;const md=ds.find(e=>e.mac_dinh);return md?md.ma:'200'}
 
 /* phụ lục: tách bảng theo cột (STT, địa phương, kinh phí, ghi chú) */
 function phuLucTuPdf(pages){
@@ -450,7 +491,7 @@ function textMotXa(d,o){const x=dmXa(d.ds_xa[0])||{cap:'xã',pgd:'',ky:''};const
     cc2:'Căn cứ Quyết định số '+d.so+'/QĐ-UBND ngày '+d.ngay+' của UBND tỉnh '+lower1(d.trich_yeu)+'.',
     tien:'Sở Tài chính thông báo số bổ sung có mục tiêu năm 2026 từ ngân sách cấp tỉnh cho ngân sách '+tenx+', số tiền '+fmt(d.so_tien)+' đồng ('+bangChu(d.so_tien)+') để '+de+(o.ct&&o.ct.length?', cụ thể như sau:':'.'),
     nguon:'Nguồn kinh phí: '+(o.nguon||''),
-    rut:'Căn cứ số kinh phí theo Thông báo của Sở Tài chính, đề nghị UBND '+tenx+' thực hiện rút dự toán tại '+pb+' thuộc Kho bạc nhà nước khu vực XVIII'+(o.ct&&o.ct.length?cauDp(o.ct,pb):o.ma_dp==='co'||o.ma_dp==='co023'?'; đề nghị '+pb+' thuộc Kho bạc nhà nước khu vực XVIII thực hiện hạch toán mã dự phòng '+(o.ma_dp==='co023'?'023':'200')+' khi nhập, phân bổ dự toán cho đơn vị sử dụng ngân sách theo quy định.':' và thực hiện nhập, phân bổ dự toán cho đơn vị sử dụng ngân sách theo quy định.'),
+    rut:'Căn cứ số kinh phí theo Thông báo của Sở Tài chính, đề nghị UBND '+tenx+' thực hiện rút dự toán tại '+pb+' thuộc Kho bạc nhà nước khu vực XVIII'+(o.ct&&o.ct.length?cauDp(o.ct,pb):dpChon(o).length?'; đề nghị '+pb+' thuộc Kho bạc nhà nước khu vực XVIII thực hiện hạch toán '+dpCum(o)+' khi nhập, phân bổ dự toán cho đơn vị sử dụng ngân sách theo quy định.':' và thực hiện nhập, phân bổ dự toán cho đơn vị sử dụng ngân sách theo quy định.'),
     tn:'UBND '+tenx+' có trách nhiệm quản lý, sử dụng, quyết toán kinh phí theo quy định hiện hành, hồ sơ, chứng từ phải đảm bảo đầy đủ, chặt chẽ, trung thực, không để xảy ra sai sót, tiêu cực, lãng phí, thất thoát ngân sách.',
     ket:'Sở Tài chính thông báo để UBND '+tenx+', Kho bạc nhà nước khu vực XVIII và '+pb+' thuộc Kho bạc nhà nước khu vực XVIII biết, phối hợp thực hiện./.',
     ky:o.ky||x.ky};
@@ -480,7 +521,7 @@ function textNhieuXa(d,o){const xs=d.ds_xa,loai=loaiNhieu(xs),L=loai+' '+xs.join
     tien:'Sở Tài chính thông báo xuất ngân sách tỉnh năm 2026'+ng+' số tiền '+fmt(d.so_tien)+' đồng ('+bangChu(d.so_tien)+') bổ sung có mục tiêu năm 2026 cho ngân sách '+L+' để '+o.muc_dich+'.',
     pl:'(Chi tiết theo Phụ lục đính kèm)',
     rut:'Căn cứ số kinh phí theo Thông báo của Sở Tài chính, đề nghị UBND '+L+' thực hiện rút dự toán tại '+(coNv?'phòng nghiệp vụ và phòng giao dịch':'các phòng giao dịch')+' thuộc KBNN khu vực XVIII theo địa bàn.',
-    dp:o.ma_dp==='co'?'Đề nghị Phòng Giao dịch, Phòng Nghiệp vụ thuộc KBNN khu vực XVIII thực hiện hạch toán mã dự phòng: 200 khi nhập, phân bổ dự toán cho các đơn vị sử dụng ngân sách theo quy định.':null,
+    dp:dpChon(o).length?'Đề nghị Phòng Giao dịch, Phòng Nghiệp vụ thuộc KBNN khu vực XVIII thực hiện hạch toán mã dự phòng: '+(dpChon(o).length>1?dpChon(o).map(m=>m+' (số tiền '+fmt((o.dpTien||{})[m]||0)+' đồng)').join(', '):dpChon(o)[0])+' khi nhập, phân bổ dự toán cho các đơn vị sử dụng ngân sách theo quy định.':null,
     tn:'UBND '+L+' chịu trách nhiệm toàn diện về nội dung chi, mức chi, chứng từ chi, quản lý, sử dụng và thanh quyết toán kinh phí theo đúng quy định hiện hành.',
     ket:'Sở Tài chính thông báo đến UBND '+L+', Kho bạc nhà nước khu vực XVIII và Phòng giao dịch, Phòng Nghiệp vụ theo địa bàn thuộc Kho bạc nhà nước khu vực XVIII biết, thực hiện./.',
     ky:o.ky};
@@ -605,7 +646,7 @@ async function docCacTep(files){
   S.o=macDinh();
   $('#readMsg').innerHTML=(msgs.length?'<div class="msg warn">'+msgs.join('<br>')+'</div>':'')+'<div class="msg ok">Đã đọc '+qds.length+' quyết định: '+qds.map(d=>esc(d.so)+'/QĐ-UBND ngày '+esc(d.ngay)).join('; ')+'.</div>';
   veThongTin();await capNhat()}
-function macDinh(){const d=S.Ds[0],o={thang:thangNay(),soan:ls('soan')||'Kim',muc_dich:d.muc_dich,nguon:d.nguon,ma_dp:'',ky:'',dtc:/^dự án/.test(d.muc_dich)};
+function macDinh(){const d=S.Ds[0],o={thang:thangNay(),soan:ls('soan')||'Kim',muc_dich:d.muc_dich,nguon:d.nguon,ma_dp:'',dps:[],dpTien:{},ky:'',dtc:/^dự án/.test(d.muc_dich)};
   if(S.kind==='mot'){const x=dmXa(d.ds_xa[0]);o.ky=x?x.ky:'';o.pgd=x?x.pgd:'';o.ct=(d.ct||[]).map(c=>Object.assign({},c));if(o.ct.length)o.nguon=''}
   if(S.kind==='nhieu'){o.ky='';o.tieu_de_pl=S.tdPl||('TỔNG HỢP KINH PHÍ '+d.muc_dich).toUpperCase()}
   if(S.kind==='vptu'){o.dv=d.ds_xa[0]||'Văn phòng Tỉnh ủy';o.ky=ls('ky_vptu')||'Hồ Quốc Công';o.ma_dv='1020442';
@@ -614,37 +655,35 @@ function macDinh(){const d=S.Ds[0],o={thang:thangNay(),soan:ls('soan')||'Kim',mu
     o.muc_dich=mucDichVptu(o.khoan)}
   return o}
 function badgeOk(c,t){return '<span class="badge '+(c?'b-ok':'b-warn')+'">'+(t||(c?'đọc được':'xem lại'))+'</span>'}
-function veThongTin(){const d=S.Ds[0],o=S.o,k=S.kind;let h='';
-  h+='<div class="fields" style="margin-bottom:10px"><label class="f">Loại thông báo<select id="oKind"><option value="mot">Bổ sung có mục tiêu cho 1 xã, phường</option><option value="nhieu">Bổ sung có mục tiêu cho nhiều xã, phường (kèm phụ lục)</option><option value="vptu">Bổ sung dự toán cho đơn vị (mẫu Văn phòng Tỉnh ủy)</option></select></label>'+
-    '<label class="f">Tháng ghi ở ngày thông báo<input id="oThang" type="number" min="1" max="12" value="'+o.thang+'"></label>'+
+function autoG(el){if(!el.offsetParent)return;el.style.height='auto';el.style.height=(el.scrollHeight+2)+'px'}
+function iVang(ds){return ds.length?'<span class="i vang" tabindex="0" data-tip="'+esc(ds.join(' • '))+'">i</span>':''}
+function veThongTin(){const d=S.Ds[0],o=S.o,k=S.kind;let h='';chuyenDpCu(o);
+  h+='<div class="f3"><label class="f">Loại thông báo<select id="oKind"><option value="mot">Bổ sung có mục tiêu cho 1 xã, phường</option><option value="nhieu">Bổ sung có mục tiêu cho nhiều xã, phường (kèm phụ lục)</option><option value="vptu">Bổ sung dự toán cho đơn vị (mẫu Văn phòng Tỉnh ủy)</option></select></label>'+
+    '<label class="f">Tháng<input id="oThang" type="number" min="1" max="12" value="'+o.thang+'"></label>'+
     '<label class="f">Người soạn (dòng Lưu)<input id="oSoan" value="'+esc(o.soan)+'"></label></div>';
-  h+='<div class="scroll"><table class="t"><thead><tr><th>Quyết định</th><th>Ngày</th><th>Trích yếu</th><th class="num">Số tiền Điều 1</th><th>Bằng chữ</th></tr></thead><tbody>'+
-    S.Ds.map(x=>'<tr><td>'+esc(x.so)+'/QĐ-UBND</td><td>'+esc(x.ngay)+'</td><td>'+esc(x.trich_yeu)+'</td><td class="num">'+fmt(x.so_tien)+(x.tong_muc?'<div style="font-size:12px;color:var(--mut)">tổng mức dự án '+fmt(x.tong_muc)+', app lấy số bổ sung năm 2026</div>':'')+'</td><td>'+badgeOk(x.chu_ok,x.chu_ok?'khớp số':'QĐ ghi chữ khác số')+'</td></tr>').join('')+'</tbody></table></div>';
-  S.Ds.forEach(x=>(x.khac||[]).forEach(c=>{h+='<div class="msg warn" style="margin-top:8px">QĐ '+esc(x.so)+' có khoản không phải bổ sung từ ngân sách tỉnh'+(c.tien?' ('+fmt(c.tien)+' đồng)':'')+', thông báo chưa đưa vào: '+esc(c.txt.slice(0,220))+(c.txt.length>220?'...':'')+'</div>'}));
-  h+='<div class="fields" style="margin-top:12px">';
-  if(k==='mot'||k==='nhieu'){
-    h+='<label class="f">Mục đích (sau chữ "để")<textarea id="oMuc">'+esc(o.muc_dich)+'</textarea></label>';
-    if(k==='mot'&&!(o.ct&&o.ct.length))h+='<label class="f">Nguồn kinh phí<textarea id="oNguon">'+esc(o.nguon)+'</textarea></label>';
-    if(!(k==='mot'&&o.ct&&o.ct.length))h+='<div class="f '+(o.ma_dp?'':'need')+'" id="dpBox" style="padding:6px">'+(k==='mot'?'<span style="font-size:13px;color:var(--mut)">Hạch toán mã dự phòng? <span class="i" tabindex="0" data-tip="App luôn hỏi, không tự chọn. Quy tắc bạn dặn 10/12: nội dung theo Nghị định 154/2025/NĐ-CP mã 023, nội dung khác mã 200.">i</span> gợi ý theo quy tắc: mã '+dpTheoQuyTac(o.muc_dich)+'</span><div class="radio"><label><input type="radio" name="dp" value="co" '+(o.ma_dp==='co'?'checked':'')+'> Mã 200</label><label><input type="radio" name="dp" value="co023" '+(o.ma_dp==='co023'?'checked':'')+'> Mã 023</label><label><input type="radio" name="dp" value="khong" '+(o.ma_dp==='khong'?'checked':'')+'> Không hạch toán</label></div>':'<span style="font-size:13px;color:var(--mut)">Hạch toán mã dự phòng 200? <span class="i" tabindex="0" data-tip="Bạn đã dặn: app luôn hỏi, không tự đoán. Có thì thông báo thêm câu đề nghị Kho bạc hạch toán mã dự phòng 200.">i</span></span><div class="radio"><label><input type="radio" name="dp" value="co" '+(o.ma_dp==='co'?'checked':'')+'> Có</label><label><input type="radio" name="dp" value="khong" '+(o.ma_dp==='khong'?'checked':'')+'> Không</label></div>')+'</div>'}
-  if(k==='mot'){const x=dmXa(d.ds_xa[0]);
-    h+='<label class="f">Xã, phường<input value="'+esc((x?x.ten:d.ds_xa[0]))+'" disabled></label>'+
-      '<label class="f">Phòng giao dịch Kho bạc<input id="oPgd" value="'+esc(o.pgd)+'"></label>'+
-      '<label class="f">Người ký (PGĐ phụ trách)<select id="oKy">'+PGD7.map(n=>'<option'+(n===o.ky?' selected':'')+'>'+n+'</option>').join('')+'</select></label>'+
-      '<label class="f" style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" id="oDtc" '+(o.dtc?'checked':'')+'> Gửi Phòng Đầu tư công <span class="i" tabindex="0" data-tip="App tự đánh dấu khi kinh phí là dự án đầu tư. Bạn bỏ chọn nếu không cần.">i</span></label>';
+  h+=S.Ds.map(x=>{const ghi=[];(x.khac||[]).forEach(c=>ghi.push('QĐ '+x.so+' có khoản không phải bổ sung từ ngân sách tỉnh'+(c.tien?' ('+fmt(c.tien)+' đồng)':'')+', thông báo chưa đưa vào: '+c.txt.slice(0,260)+(c.txt.length>260?'...':'')));
+    if(x.tong_muc)ghi.push('Tổng mức dự án '+fmt(x.tong_muc)+' đồng, app lấy số bổ sung năm 2026.');
+    return '<div class="qdRow"><div class="l1"><b>QĐ '+esc(x.so)+'/QĐ-UBND</b><span style="color:var(--mut)">'+esc(x.ngay)+'</span><span class="tien">'+fmt(x.so_tien)+' đồng</span><span style="white-space:nowrap">'+badgeOk(x.chu_ok,x.chu_ok?'khớp số':'QĐ ghi chữ khác số')+iVang(ghi)+'</span></div><div class="l2">'+esc(x.trich_yeu)+'</div></div>'}).join('');
+  if(k==='mot'||k==='nhieu')h+='<label class="f full">Mục đích (sau chữ "để")<textarea id="oMuc" class="autog" rows="2">'+esc(o.muc_dich)+'</textarea></label>';
+  if(k==='mot'){const x=dmXa(d.ds_xa[0]),coCt=o.ct&&o.ct.length;
+    h+='<div class="f2">'+(coCt?'':'<label class="f">Nguồn kinh phí<textarea id="oNguon" class="autog" rows="1">'+esc(o.nguon)+'</textarea></label>')+'<label class="f">Xã, phường<input value="'+esc((x?x.ten:d.ds_xa[0]))+'" disabled></label></div>';
+    if(!coCt)h+=dpHtml(d.so_tien);
+    h+='<div class="f2"><label class="f">Phòng giao dịch Kho bạc<input id="oPgd" value="'+esc(o.pgd)+'"></label><label class="f">Người ký (PGĐ phụ trách)<select id="oKy">'+PGD7.map(n=>'<option'+(n===o.ky?' selected':'')+'>'+n+'</option>').join('')+'</select></label></div>';
+    h+=phuTrachHtml(x);
+    h+='<label class="f" style="flex-direction:row;align-items:center;gap:6px;margin-top:10px"><input type="checkbox" id="oDtc" '+(o.dtc?'checked':'')+'> Gửi Phòng Đầu tư công <span class="i" tabindex="0" data-tip="App tự đánh dấu khi kinh phí là dự án đầu tư. Bạn bỏ chọn nếu không cần.">i</span></label>';
     if(!x)h+='<div class="msg bad">Không thấy "'+esc(d.ds_xa[0])+'" trong danh mục 96 xã, phường. Bạn nhập tay phòng giao dịch và chọn người ký.</div>'}
-  if(k==='nhieu'){
-    h+='<label class="f '+(o.ky?'':'need')+'">Người ký (bạn chọn)<select id="oKy"><option value="">-- chọn --</option>'+PGD7.map(n=>'<option'+(n===o.ky?' selected':'')+'>'+n+'</option>').join('')+'</select></label>'+
-      '<label class="f">Tiêu đề phụ lục<textarea id="oTdPl">'+esc(o.tieu_de_pl)+'</textarea></label>';
+  if(k==='nhieu'){h+=dpHtml(d.so_tien);
+    h+='<div class="f2"><label class="f '+(o.ky?'':'need')+'">Người ký (bạn chọn)<select id="oKy"><option value="">-- chọn --</option>'+PGD7.map(n=>'<option'+(n===o.ky?' selected':'')+'>'+n+'</option>').join('')+'</select></label>'+
+      '<label class="f">Tiêu đề phụ lục<textarea id="oTdPl" class="autog" rows="2">'+esc(o.tieu_de_pl)+'</textarea></label></div>';
     const thieu=d.ds_xa.filter(x=>!dmXa(x));if(thieu.length)h+='<div class="msg warn">Chưa thấy trong danh mục: '+esc(thieu.join(', '))+'.</div>'}
   if(k==='vptu'){
-    h+='<label class="f">Đơn vị nhận<input id="oDv" value="'+esc(o.dv)+'"></label><label class="f">Mã số đơn vị<input id="oMaDv" value="'+esc(o.ma_dv)+'"></label>'+
-      '<label class="f">Người ký<select id="oKy">'+PGD7.map(n=>'<option'+(n===o.ky?' selected':'')+'>'+n+'</option>').join('')+'</select></label>'+
-      '<label class="f">Mục đích (sau chữ "để")<textarea id="oMuc">'+esc(o.muc_dich)+'</textarea></label>'}
-  h+='</div>';
+    h+='<div class="f2"><label class="f">Đơn vị nhận<input id="oDv" value="'+esc(o.dv)+'"></label><label class="f">Mã số đơn vị<input id="oMaDv" value="'+esc(o.ma_dv)+'"></label></div>'+
+      '<div class="f2"><label class="f">Người ký<select id="oKy">'+PGD7.map(n=>'<option'+(n===o.ky?' selected':'')+'>'+n+'</option>').join('')+'</select></label><span></span></div>'+
+      '<label class="f full">Mục đích (sau chữ "để")<textarea id="oMuc" class="autog" rows="2">'+esc(o.muc_dich)+'</textarea></label>'}
   if(k==='mot'&&o.ct&&o.ct.length){const s=o.ct.filter(x=>x.la).reduce((a,x)=>a+x.tien,0);
-    h+='<h3 style="font-size:15px;margin:14px 0 6px">Các khoản trong Điều 1 <span class="i" tabindex="0" data-tip="Quyết định chia nhiều khoản. App chép nguyên văn từng khoản vào thông báo. Mã dự phòng chọn theo từng khoản; app gợi ý theo quy tắc bạn dặn ngày 10/12/2026: nội dung theo Nghị định 154/2025/NĐ-CP mã 023, nội dung khác mã 200. Bạn đổi được.">i</span> '+(s===d.so_tien?'<span class="badge b-ok">các khoản cộng '+fmt(s)+' khớp Điều 1</span>':'<span class="badge b-bad">các khoản cộng '+fmt(s)+', Điều 1 là '+fmt(d.so_tien)+'</span>')+'</h3>'+
+    h+='<h3 style="font-size:15px;margin:14px 0 6px">Các khoản trong Điều 1 <span class="i" tabindex="0" data-tip="Quyết định chia nhiều khoản. App chép nguyên văn từng khoản vào thông báo. Mã dự phòng chọn theo từng khoản; app gợi ý theo từ khóa trong Danh mục mã dự phòng (Nghị định 154/2025/NĐ-CP mã 023, còn lại mã 200). Bạn đổi được.">i</span> '+(s===d.so_tien?'<span class="badge b-ok">các khoản cộng '+fmt(s)+' khớp Điều 1</span>':'<span class="badge b-bad">các khoản cộng '+fmt(s)+', Điều 1 là '+fmt(d.so_tien)+'</span>')+'</h3>'+
       '<div class="scroll"><table class="t"><thead><tr><th>Nội dung (chép từ quyết định)</th><th class="num" style="width:140px">Số tiền</th><th style="width:150px">Mã dự phòng</th></tr></thead><tbody>'+
-      o.ct.map((x,i)=>'<tr><td style="'+(x.so?'font-weight:600':'padding-left:22px')+'">'+esc(x.txt)+'</td><td class="num">'+fmt(x.tien)+'</td><td>'+(x.la?'<select data-ct="'+i+'"><option value="200"'+(x.dp==='200'?' selected':'')+'>200</option><option value="023"'+(x.dp==='023'?' selected':'')+'>023</option><option value=""'+(x.dp===''?' selected':'')+'>Không hạch toán</option></select>':'<span style="color:var(--mut);font-size:12px">khoản lớn, chọn ở dòng con</span>')+'</td></tr>').join('')+'</tbody></table></div>'}
+      o.ct.map((x,i)=>'<tr><td style="'+(x.so?'font-weight:600':'padding-left:22px')+'">'+esc(x.txt)+'</td><td class="num">'+fmt(x.tien)+'</td><td>'+(x.la?'<select data-ct="'+i+'">'+dpOpts(x.dp)+'</select>':'<span style="color:var(--mut);font-size:12px">khoản lớn, chọn ở dòng con</span>')+'</td></tr>').join('')+'</tbody></table></div>'}
   if(k==='nhieu'){const s=S.pl.reduce((a,r)=>a+(+r.tien||0),0);
     h+='<h3 style="font-size:15px;margin:14px 0 6px">Phụ lục chia theo xã, phường <span class="i" tabindex="0" data-tip="App đọc bảng phụ lục của quyết định. Bạn sửa trực tiếp, thêm, xoá dòng. Tổng các dòng phải bằng số tiền Điều 1.">i</span> '+(s===d.so_tien?'<span class="badge b-ok">tổng '+fmt(s)+' khớp Điều 1</span>':'<span class="badge b-bad">tổng '+fmt(s)+', Điều 1 là '+fmt(d.so_tien)+'</span>')+'</h3>'+
       '<div class="scroll"><table class="t"><thead><tr><th style="width:50px">STT</th><th>Địa phương</th><th class="num" style="width:150px">Kinh phí (đồng)</th><th>Ghi chú</th><th></th></tr></thead><tbody>'+
@@ -652,10 +691,11 @@ function veThongTin(){const d=S.Ds[0],o=S.o,k=S.kind;let h='';
       '</tbody></table></div><button class="btn ghost" id="plThem" style="margin-top:6px">Thêm dòng</button>'}
   if(k==='vptu'){const s=o.khoan.reduce((a,x)=>a+(+x.tien||0),0),tq=S.Ds.reduce((a,x)=>a+x.so_tien,0);
     h+='<h3 style="font-size:15px;margin:14px 0 6px">Bảng các khoản <span class="i" tabindex="0" data-tip="Mã nguồn bạn chọn cho từng dòng (13, 14 hoặc 15). App nhớ lựa chọn theo tên khoản để lần sau gợi ý, nhưng vẫn để bạn bấm chọn.">i</span> '+(s===tq?'<span class="badge b-ok">tổng '+fmt(s)+' khớp quyết định</span>':'<span class="badge b-bad">tổng '+fmt(s)+', quyết định là '+fmt(tq)+'</span>')+'</h3>'+
-      '<div class="scroll"><table class="t"><thead><tr><th>Tên khoản</th><th style="width:80px">Mã chương</th><th style="width:90px">Mã ngành KT</th><th style="width:120px">Mã nguồn</th><th class="num" style="width:150px">Số tiền</th><th></th></tr></thead><tbody>'+
-      o.khoan.map((x,i)=>'<tr><td><input data-kh="'+i+'" data-f="ten" value="'+esc(x.ten)+'"></td><td><input data-kh="'+i+'" data-f="chuong" value="'+esc(x.chuong)+'"></td><td><input data-kh="'+i+'" data-f="nganh" value="'+esc(x.nganh)+'"></td><td><select data-kh="'+i+'" data-f="nguon" class="'+(x.nguon?'':'need')+'"><option value="">-- chọn --</option>'+['13','14','15'].map(v=>'<option'+(x.nguon===v?' selected':'')+'>'+v+'</option>').join('')+'</select>'+(x.goiY&&!x.nguon?'<div style="font-size:12px;color:var(--mut)">lần trước: '+x.goiY+'</div>':'')+'</td><td><input data-kh="'+i+'" data-f="tien" value="'+fmt(x.tien)+'" style="text-align:right"></td><td><button class="btn ghost" data-xkh="'+i+'" style="padding:2px 8px">Xoá</button></td></tr>').join('')+
+      '<div class="scroll"><table class="t"><thead><tr><th>Tên khoản</th><th style="width:62px">Mã chương</th><th style="width:66px">Mã ngành KT</th><th style="width:84px">Mã nguồn</th><th class="num" style="width:146px">Số tiền</th><th></th></tr></thead><tbody>'+
+      o.khoan.map((x,i)=>'<tr><td><input data-kh="'+i+'" data-f="ten" title="'+esc(x.ten)+'" value="'+esc(x.ten)+'" style="min-width:150px"></td><td><input data-kh="'+i+'" data-f="chuong" value="'+esc(x.chuong)+'"></td><td><input data-kh="'+i+'" data-f="nganh" value="'+esc(x.nganh)+'"></td><td><select data-kh="'+i+'" data-f="nguon" class="'+(x.nguon?'':'need')+'"><option value="">-- chọn --</option>'+['13','14','15'].map(v=>'<option'+(x.nguon===v?' selected':'')+'>'+v+'</option>').join('')+'</select>'+(x.goiY&&!x.nguon?'<div style="font-size:12px;color:var(--mut)">lần trước: '+x.goiY+'</div>':'')+'</td><td><input data-kh="'+i+'" data-f="tien" value="'+fmt(x.tien)+'" style="text-align:right"></td><td><button class="btn ghost" data-xkh="'+i+'" style="padding:2px 8px">Xoá</button></td></tr>').join('')+
       '</tbody></table></div><button class="btn ghost" id="khThem" style="margin-top:6px">Thêm khoản</button>'}
   $('#infoBody').innerHTML=h;$('#cInfo').classList.remove('hide');$('#oKind').value=k;
+  document.querySelectorAll('#infoBody textarea.autog').forEach(t=>{autoG(t);t.addEventListener('input',()=>autoG(t))});
   ganSuKienThongTin()}
 function ganSuKienThongTin(){const on=(id,ev,f)=>{const e=$(id);if(e)e.addEventListener(ev,f)};
   on('#oKind','change',e=>{S.kind=e.target.value;S.o=macDinh();S.edits={};veThongTin();capNhat()});
@@ -669,6 +709,10 @@ function ganSuKienThongTin(){const on=(id,ev,f)=>{const e=$(id);if(e)e.addEventL
   on('#oTdPl','change',e=>{S.o.tieu_de_pl=e.target.value.trim()});
   on('#oDv','change',e=>{S.o.dv=e.target.value.trim();capNhat()});
   on('#oMaDv','change',e=>{S.o.ma_dv=e.target.value.trim();capNhat()});
+  document.querySelectorAll('[data-dp]').forEach(c=>c.addEventListener('change',e=>{const m=e.target.dataset.dp;let sel=(S.o.dps||[]).slice();
+    if(e.target.checked){sel=m==='khong'?['khong']:sel.filter(x=>x!=='khong').concat([m])}else sel=sel.filter(x=>x!==m);
+    S.o.dps=sel;S.o.ma_dp='';S.o.dpTien=S.o.dpTien||{};veThongTin();capNhat()}));
+  document.querySelectorAll('[data-dpt]').forEach(inp=>inp.addEventListener('change',e=>{S.o.dpTien=S.o.dpTien||{};S.o.dpTien[e.target.dataset.dpt]=soTien(e.target.value)||0;veThongTin();capNhat()}));
   document.querySelectorAll('input[name=dp]').forEach(r=>r.addEventListener('change',e=>{S.o.ma_dp=e.target.value;$('#dpBox').classList.remove('need');capNhat()}));
   document.querySelectorAll('[data-pl]').forEach(inp=>inp.addEventListener('change',e=>{const i=+e.target.dataset.pl,f=e.target.dataset.f;S.pl[i][f]=f==='tien'?soTien(e.target.value)||0:(f==='stt'?+e.target.value||e.target.value:e.target.value);veThongTin();capNhat()}));
   document.querySelectorAll('[data-ct]').forEach(sl=>sl.addEventListener('change',e=>{S.o.ct[+e.target.dataset.ct].dp=e.target.value;capNhat()}));
@@ -681,7 +725,9 @@ function ganSuKienThongTin(){const on=(id,ev,f)=>{const e=$(id);if(e)e.addEventL
   on('#khThem','click',()=>{S.o.khoan.push({ten:'',tien:0,chuong:'509',nganh:'351',nguon:''});veThongTin()})}
 
 function thieuBatBuoc(){const o=S.o,k=S.kind,t=[];
-  if((k==='nhieu'||(k==='mot'&&!(o.ct&&o.ct.length)))&&!o.ma_dp)t.push(k==='mot'?'chọn mã dự phòng (200, 023 hoặc không hạch toán)':'chọn Có hoặc Không cho mã dự phòng 200');
+  if(k==='nhieu'||(k==='mot'&&!(o.ct&&o.ct.length))){chuyenDpCu(o);const sel=o.dps||[],c=sel.filter(x=>x!=='khong');
+    if(!sel.length)t.push('chọn mã dự phòng (tích một hay nhiều mã, hoặc Không hạch toán)');
+    else if(c.length>1){const sm=c.reduce((a,m)=>a+((o.dpTien||{})[m]||0),0),tong=S.Ds[0].so_tien;if(sm!==tong)t.push('ghi số tiền từng mã dự phòng cho cộng bằng '+fmt(tong)+' đồng')}}
   if(k==='nhieu'&&!o.ky)t.push('chọn người ký');
   if(k==='vptu'&&o.khoan.some(x=>!x.nguon))t.push('chọn mã nguồn cho mọi dòng');
   if(k==='nhieu'&&!S.pl.length)t.push('nhập phụ lục chia theo xã');
@@ -725,8 +771,6 @@ async function chayKiem(){const fq=Array.from($('#kQd').files),ft=$('#kTb').file
 
 /* =================== danh mục, tài khoản =================== */
 const boDau=s=>nfc(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/Đ/g,'D').toLowerCase().replace(/\s+/g,' ').trim();
-function veDanhMuc(){const q=boDau($('#dmQ').value||''),rows=S.mau.danhMuc.filter(x=>!q||boDau(x.ten+' | '+x.ky+' | '+x.pgd).includes(q));
-  $('#dmT').innerHTML='<thead><tr><th>#</th><th>Xã, phường</th><th>Phòng giao dịch Kho bạc</th><th>Mã KBNN</th><th>PGĐ phụ trách</th></tr></thead><tbody>'+rows.map((x,i)=>'<tr><td>'+(i+1)+'</td><td>'+esc(x.ten)+'</td><td>'+esc(x.pgd)+'</td><td>'+esc(x.ma_kb)+'</td><td>'+esc(x.ky)+'</td></tr>').join('')+'</tbody>'}
 async function veTaiKhoan(){const b=$('#tkBody');let h='<h3 style="font-size:15px;margin:0 0 6px">Đổi mật khẩu</h3><div class="fields"><label class="f">Mật khẩu cũ<input type="password" id="pwCu"></label><label class="f">Mật khẩu mới (ít nhất 6 ký tự)<input type="password" id="pwMoi"></label></div><button class="btn sec" id="btnPw" style="margin-top:8px">Đổi mật khẩu</button><div id="pwMsg"></div>';
   if(S.user.role==='admin'){const r=await api({a:'dsTaiKhoan'});
     h+='<h3 style="font-size:15px;margin:18px 0 6px">Các tài khoản</h3><table class="t"><thead><tr><th>Tên đăng nhập</th><th>Tên hiển thị</th><th>Quyền</th><th></th></tr></thead><tbody>'+(r.ds||[]).map(u=>'<tr><td>'+esc(u.username)+'</td><td>'+esc(u.ten)+'</td><td>'+(u.role==='admin'?'Quản trị':'Người dùng')+'</td><td>'+(u.username!==S.user.username?'<button class="btn ghost" data-xtk="'+esc(u.username)+'" style="padding:2px 8px">Xoá</button>':'')+'</td></tr>').join('')+'</tbody></table>'+
@@ -747,7 +791,7 @@ function veDangNhap(coTaiKhoan,msg){const b=$('#login');b.classList.remove('hide
   $('#lgBtn').onclick=go;$('#lgPw').addEventListener('keydown',e=>{if(e.key==='Enter')go()})}
 async function vaoApp(user){S.user=user;$('#login').classList.add('hide');$('#appRoot').classList.remove('hide');$('#who').textContent=user.ten+(user.role==='admin'?' · quản trị':'');
   if(!S.mau){const r=await api({a:'mau'});if(!r.ok){toast(r.msg||'Không tải được mẫu',8000);return}S.mau=r;r.danhMuc.forEach(x=>S.dmIdx[xaKey(x.ten)]=x)}
-  veDanhMuc();await taiQuyTac();veNav();go(ls('the')||'home')}
+  await Promise.all([taiQuyTac(),taiDmChung()]);veNav();go(ls('the')||'home');taiNhapMayChu()}
 async function khoiDong(){
   try{if(ls('tok')){const r=await api({a:'me'});if(r.ok)return vaoApp(r.user)}
     const t=await api({a:'trangThai'});veDangNhap(t.coTaiKhoan)}
@@ -769,7 +813,6 @@ $('#btnDrive').onclick=async()=>{const b=$('#btnDrive');b.disabled=true;$('#expo
   catch(e){$('#exportMsg').innerHTML='<div class="msg bad">Chưa lưu được: '+esc(e.message||e)+'</div>'}b.disabled=false};
 $('#btnReset').onclick=()=>{S.edits={};capNhat()};
 $('#btnKiem').onclick=chayKiem;
-$('#dmQ').addEventListener('input',veDanhMuc);
 
 /* =================== App Văn bản: khung chung (KK37, 21/12/2026) ===================
    Thanh bên, trang chủ, chọn loại văn bản, thanh 6 bước, lưu nháp trên máy, hồ sơ,
@@ -781,7 +824,7 @@ function go(t){if(!THE[t])t='home';
   document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
   $('#crumb').innerHTML='<b>'+esc(THE[t])+'</b>'+(t==='soan'&&S.Ds.length?' · '+esc(tieuDe()):'');
   ls('the',t);window.scrollTo(0,0);
-  if(t==='home')veHome();if(t==='hoso')veHoSo();if(t==='quytac')veQuyTac();if(t==='mau')veMau();if(t==='tk')veTaiKhoan();if(t==='soan')veSoan()}
+  if(t==='home')veHome();if(t==='hoso')veHoSo();if(t==='quytac')veQuyTac();if(t==='mau')veMau();if(t==='tk')veTaiKhoan();if(t==='dm')veDanhMuc();if(t==='soan')veSoan()}
 $('#tabs').addEventListener('click',e=>{const b=e.target.closest('button[data-t]');if(b)go(b.dataset.t)});
 
 /* ----- tiêu đề, số tiền của bản đang soạn ----- */
@@ -801,14 +844,14 @@ function luuNhap(silent){clearTimeout(henLuu);if(!S.Ds.length){if(!silent)toast(
   const rec={id,t:Date.now(),loai:'tb',kind:S.kind,Ds:S.Ds,pl:S.pl,tdPl:S.tdPl,o:S.o,edits:S.edits,names:names.length?names:(cu.names||[]),xuat:S.xuat||cu.xuat||null};
   rec.ten=tieuDe(rec);rec.tien=tongTien(rec.Ds);
   const moi=[rec].concat(ds.filter(x=>x.id!==id)).slice(0,40);
-  if(ghiNhap(moi)){$('#savedMsg').textContent='Đã lưu nháp lúc '+new Date().toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'});if(!silent)toast('Đã lưu nháp.');veNav()}}
+  if(ghiNhap(moi)){dayNhap(rec);$('#savedMsg').textContent='Đã lưu nháp lúc '+new Date().toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'});if(!silent)toast('Đã lưu nháp.');veNav()}}
 function henLuuNhap(){clearTimeout(henLuu);henLuu=setTimeout(()=>luuNhap(true),1200)}
 async function moNhap(id){const r=dsNhap().find(x=>x.id===id);if(!r)return toast('Không thấy bản nháp này.');
   Object.assign(S,{loai:r.loai||'tb',kind:r.kind,Ds:r.Ds,pl:r.pl||[],tdPl:r.tdPl||'',o:r.o,edits:r.edits||{},files:[],nhapId:r.id,xuat:r.xuat||null,kq:null,thieu:null});
   go('soan');$('#fList').innerHTML=(r.names||[]).map(n=>'<div>📄 '+esc(n)+'</div>').join('');
   $('#readMsg').innerHTML='<div class="msg info">Mở lại bản nháp lưu lúc '+esc(gio(r.t))+'. Muốn đọc lại quyết định thì chọn tệp ở ô trên.</div>';$('#exportMsg').innerHTML='';
   veThongTin();await capNhat();veSoan()}
-function xoaNhap(id){ghiNhap(dsNhap().filter(x=>x.id!==id));if(S.nhapId===id)S.nhapId=null;veNav();veHome();veHoSo()}
+function xoaNhap(id){api({a:'nhapXoa',id}).catch(()=>{});ghiNhap(dsNhap().filter(x=>x.id!==id));if(S.nhapId===id)S.nhapId=null;veNav();veHome();veHoSo()}
 function daXuat(cai){S.xuat=Date.now();luuNhap(true);veSteps()}
 function veNav(){const n=dsNhap().length;$('#cntNhap').textContent=n}
 
@@ -828,7 +871,7 @@ function veHome(){const ds=dsNhap(),q=boDau($('#qAll').value||''),nhap=ds.filter
     if(xs.length)h='<h3 style="font-size:14px;margin:14px 0 6px">Trong danh mục xã, phường</h3><div class="scroll"><table class="t"><thead><tr><th>Xã, phường</th><th>Phòng giao dịch Kho bạc</th><th>PGĐ ký</th></tr></thead><tbody>'+xs.map(x=>'<tr><td>'+esc(x.ten)+'</td><td>'+esc(x.pgd)+'</td><td>'+esc(x.ky)+'</td></tr>').join('')+'</tbody></table></div>'}
   $('#homeXa').innerHTML=h}
 function veHoSo(){const q=boDau($('#hsQ').value||''),tt=$('#hsTt').value;
-  veDs(dsNhap().filter(r=>khop(r,q)&&(!tt||(tt==='xuat')===!!r.xuat)),$('#hsList'),'Chưa có bản nào.')}
+  veDs(dsNhap().filter(r=>khop(r,q)&&(!tt||(tt==='xuat')===!!r.xuat)),$('#hsList'),'Chưa có bản nào.');veTheoDoi()}
 $('#hsQ').addEventListener('input',veHoSo);$('#hsTt').addEventListener('change',veHoSo);
 $('#qAll').addEventListener('input',()=>{const cur=ls('the');if(cur!=='home')go('home');else veHome()});
 
@@ -848,12 +891,12 @@ $('#steps').addEventListener('click',e=>{const b=e.target.closest('button[data-b
 function danBai(){const nav=$('#danBai'),els=Array.from(document.querySelectorAll('#a4 [data-k]'));
   nav.innerHTML='<b>Dàn bài ('+els.length+' đoạn sửa được)</b>'+els.map((el,i)=>{const t=el.innerText.replace(/\s+/g,' ').trim();return '<a href="#" data-i="'+i+'" class="'+(el.classList.contains('edited')?'ed':'')+'" title="'+esc(t.slice(0,160))+'">'+esc(t.slice(0,40)||'(trống)')+'</a>'}).join('');
   nav.querySelectorAll('a').forEach(a=>a.onclick=e=>{e.preventDefault();const el=els[+a.dataset.i];el.scrollIntoView({block:'center',behavior:'smooth'});el.classList.remove('flash');void el.offsetWidth;el.classList.add('flash');el.focus({preventScroll:true})})}
-function sauCapNhat(){veSteps();danBai();henLuuNhap();if(ls('the')==='soan')$('#crumb').innerHTML='<b>Soạn mới</b> · '+esc(tieuDe())}
+function sauCapNhat(){veSteps();veTabmis();danBai();henLuuNhap();if(ls('the')==='soan')$('#crumb').innerHTML='<b>Soạn mới</b> · '+esc(tieuDe())}
 function moKiem(){const d=$('#checkBox details');if(d)d.open=true;$('#checkBox').scrollIntoView({block:'center',behavior:'smooth'})}
 $('#btnSave').onclick=()=>luuNhap(false);
 $('#btnCheck').onclick=moKiem;
-$('#btnDuo').onclick=()=>{const g=$('#soanGrid'),on=!g.classList.contains('duo');g.classList.toggle('duo',on);ls('duo',on?'1':null);$('#btnDuo').textContent=on?'Xem xếp dọc':'Xem song song';if(on&&innerWidth<1400)toast('Màn hình cần rộng từ 1400 điểm ảnh mới xếp song song được.')};
-if(ls('duo')){$('#soanGrid').classList.add('duo');$('#btnDuo').textContent='Xem xếp dọc'}
+$('#btnDuo').onclick=()=>{const g=$('#soanGrid'),on=!g.classList.contains('duo');g.classList.toggle('duo',on);ls('duo',on?'1':'0');$('#btnDuo').textContent=on?'Xem xếp dọc':'Xem song song';if(on&&innerWidth<1400)toast('Màn hình cần rộng từ 1400 điểm ảnh mới xếp song song được.')};
+if(ls('duo')!=='0'){$('#soanGrid').classList.add('duo');$('#btnDuo').textContent='Xem xếp dọc'}/* H 21/12: xem song song là mặc định; màn hình hẹp hơn 1400 điểm ảnh tự xếp dọc */
 document.addEventListener('keydown',e=>{if(!(e.ctrlKey||e.metaKey))return;
   if(e.key==='s'||e.key==='S'){if(S.Ds.length){e.preventDefault();luuNhap(false)}}
   else if(e.key==='Enter'){if(S.Ds.length){e.preventDefault();if(ls('the')!=='soan')go('soan');moKiem()}}});
@@ -900,12 +943,168 @@ function veQuyTac(sua){const r=sua?S.qt.find(x=>x.id===sua):{ap:'tat',kieu:'neu'
   $('#qtList').querySelectorAll('[data-xqt]').forEach(b=>b.onclick=()=>{if(!b.dataset.ok){b.dataset.ok=1;b.textContent='Bấm lần nữa';return}S.qt=S.qt.filter(x=>x.id!==b.dataset.xqt);luuQuyTac();veQuyTac()})}
 
 /* ----- mẫu và căn cứ ----- */
-const TEN_MAU={'mau-1-xa.docx':'Thông báo bổ sung có mục tiêu 1 xã, phường','mau-nhieu-xa.docx':'Thông báo bổ sung có mục tiêu nhiều xã, phường','mau-vptu.docx':'Thông báo bổ sung dự toán đơn vị (VPTU)','mau-phu-luc.xlsx':'Phụ lục Excel thông báo nhiều xã'};
+const TEN_MAU={'mau-1-xa.docx':'Thông báo bổ sung có mục tiêu 1 xã, phường','mau-nhieu-xa.docx':'Thông báo bổ sung có mục tiêu nhiều xã, phường','mau-vptu.docx':'Thông báo bổ sung dự toán đơn vị (VPTU)','mau-phu-luc.xlsx':'Phụ lục Excel thông báo nhiều xã','mau-phieu-tabmis.docx':'Phiếu trình phê duyệt TABMIS (1 xã)'};
 function veMau(){const f=(S.mau&&S.mau.files)||{};
   const rows=Object.keys(f).map(n=>['Thông báo',TEN_MAU[n]||n,n,Math.round(f[n].length*3/4/1024)+' KB','<span class="badge b-ok">đang dùng</span>'])
     .concat([['Tờ trình','Tờ trình STC bổ sung có mục tiêu xã','','','<span class="soon">giai đoạn 2</span>'],['Tờ trình','Dự thảo quyết định UBND tỉnh','','','<span class="soon">giai đoạn 2</span>'],['Tờ trình','Phụ lục Excel nguồn, nhu cầu của xã','','','<span class="soon">giai đoạn 2</span>'],['Công văn','Công văn Số .../STC-NS','','','<span class="soon">giai đoạn 3</span>']]);
   $('#mauList').innerHTML='<p style="margin:0 0 8px;font-size:14px;color:var(--mut)">Mẫu cập nhật ngày '+esc((S.mau&&S.mau.ngayMau)||'')+'. Muốn đổi mẫu, bạn gửi tệp Word mới cho trợ lý, app sẽ dùng mẫu mới ở lần cập nhật kế tiếp.</p><div class="scroll"><table class="t"><thead><tr><th>Loại</th><th>Mẫu</th><th>Tệp</th><th class="num">Cỡ</th><th>Trạng thái</th></tr></thead><tbody>'+
     rows.map(r=>'<tr><td>'+esc(r[0])+'</td><td>'+esc(r[1])+'</td><td>'+esc(r[2])+'</td><td class="num">'+esc(r[3])+'</td><td>'+r[4]+'</td></tr>').join('')+'</tbody></table></div>'}
+
+/* =================== App Văn bản vòng 2 (KK37, H duyệt 14:57 21/12/2026) ===================
+   Mã dự phòng tích nhiều mã + danh mục mã + theo dõi; danh mục phụ trách (PGĐ, phó phòng Ngân sách, chỉ để biết);
+   chuỗi mã hạch toán 96 xã; phiếu trình phê duyệt TABMIS theo mẫu H gửi 21/12; lưu nháp trên máy chủ; thả tệp mọi chỗ. */
+const DP_MAC_DINH=[
+  {ma:'023',ten:'Kinh phí tinh giản biên chế theo Nghị định 154/2025/NĐ-CP',tu_khoa:'154/2025/NĐ-CP'},
+  {ma:'200',ten:'Các nhiệm vụ, chính sách còn lại (kể cả tinh giản theo Nghị quyết 167/NQ-CP)',tu_khoa:'',mac_dinh:true}];
+/* đoạn mã nguồn tỉnh lấy từ mẫu phiếu trình TABMIS H gửi 21/12/2026 (Thạnh Hóa, QĐ 23475); nguồn mới thì H cung cấp */
+const NGUON_MAC_DINH=[
+  {ten:'Dự phòng',tu_khoa:'dự phòng',chuoi:'01.9233.9999.2.2997980.99999.999.437.99999.0511.99.000'},
+  {ten:'Cải cách tiền lương',tu_khoa:'cải cách tiền lương',chuoi:'01.9213.9999.2.2997980.99999.999.436.99999.0511.29.000'}];
+const MA_NV_TRINH='31536',LD_PNS_MAC_DINH='Trương Nguyễn Hiếu';
+
+/* ----- mã dự phòng ----- */
+function chuyenDpCu(o){if(!o||o.dps)return;o.dps=o.ma_dp==='co023'?['023']:o.ma_dp==='co'?['200']:o.ma_dp==='khong'?['khong']:[];o.dpTien=o.dpTien||{}}
+function dpChon(o){chuyenDpCu(o);return (o.dps||[]).filter(c=>c!=='khong')}
+function dpCum(o){const c=dpChon(o);if(c.length<2)return 'mã dự phòng '+c[0];return c.map(m=>'mã dự phòng '+m+' (số tiền '+fmt((o.dpTien||{})[m]||0)+' đồng)').join(', ')}
+function dpOpts(v){return (S.dmDp||DP_MAC_DINH).map(e=>'<option value="'+esc(e.ma)+'"'+(v===e.ma?' selected':'')+'>'+esc(e.ma)+'</option>').join('')+'<option value=""'+(v===''?' selected':'')+'>Không hạch toán</option>'}
+function dpHtml(tong){const o=S.o,sel=o.dps||[],c=sel.filter(m=>m!=='khong'),nhieu=c.length>1,goi=dpTheoQuyTac((o.muc_dich||'')+' '+((S.Ds[0]||{}).trich_yeu||''));
+  const ds=(S.dmDp||DP_MAC_DINH).concat([{ma:'khong',ten:''}]);
+  let h='<div class="dpBox'+(sel.length?'':' need')+'" id="dpBox"><div class="tt">Hạch toán mã dự phòng (tích được nhiều mã) <span class="i" tabindex="0" data-tip="App luôn hỏi, không tự chọn, chỉ gợi ý theo từ khóa trong Danh mục mã dự phòng. Tích từ hai mã trở lên thì ghi số tiền từng mã, cộng lại phải bằng số tiền thông báo.">i</span></div>';
+  h+=ds.map(e=>{const on=sel.includes(e.ma);return '<label class="dpOpt'+(on?' on':'')+'"><input type="checkbox" data-dp="'+esc(e.ma)+'"'+(on?' checked':'')+'><b>'+(e.ma==='khong'?'Không hạch toán':'Mã '+esc(e.ma))+'</b><span class="mo">'+esc(e.ten||'')+'</span>'+(e.ma===goi&&!sel.length?'<span class="goi">gợi ý</span>':'')+
+    (on&&nhieu&&e.ma!=='khong'?'<input type="text" inputmode="numeric" data-dpt="'+esc(e.ma)+'" value="'+fmt((o.dpTien||{})[e.ma]||'')+'" placeholder="số tiền" aria-label="Số tiền mã '+esc(e.ma)+'">':'')+'</label>'}).join('');
+  if(nhieu){const sm=c.reduce((a,m)=>a+((o.dpTien||{})[m]||0),0);h+=sm===tong?'<div class="msg ok" style="margin:4px 0 0">Cộng các mã '+fmt(sm)+' đồng, khớp số tiền thông báo.</div>':'<div class="msg warn" style="margin:4px 0 0">Cộng các mã '+fmt(sm)+' đồng, số tiền thông báo là '+fmt(tong)+' đồng.</div>'}
+  return h+'</div>'}
+function phuTrachHtml(x){if(!x)return '';const pp=(S.dmPp||{})[xaKey(x.ten)];
+  return '<div class="ptr">Phụ trách '+esc(x.ten)+' (chỉ để biết, không in): PGĐ <b>'+esc(x.ky)+'</b> · Phó phòng Ngân sách '+(pp?'<b>'+esc(pp)+'</b>':'<span style="color:#b06000">chưa có, quản trị thêm ở mục Danh mục</span>')+'</div>'}
+
+/* ----- danh mục dùng chung (lưu Script Properties, quản trị sửa) ----- */
+async function taiDmChung(){let r=null;try{r=await api({a:'dmChung'})}catch(e){}
+  const loc=k=>{try{return JSON.parse(ls('dm_'+k)||'null')}catch(e){return null}};
+  S.dmDp=(r&&r.ok&&r.dp)||loc('dp')||DP_MAC_DINH.map(x=>Object.assign({},x));
+  S.dmNguon=(r&&r.ok&&r.nguon)||loc('nguon')||NGUON_MAC_DINH.map(x=>Object.assign({},x));
+  S.dmPp=(r&&r.ok&&r.pp)||loc('pp')||{}}
+async function luuDm(loai){const ds=loai==='dp'?S.dmDp:loai==='nguon'?S.dmNguon:S.dmPp;ls('dm_'+loai,JSON.stringify(ds));let ok=false,msg='';
+  try{const r=await api({a:'luuDmChung',loai,ds});ok=r&&r.ok;msg=r&&r.msg}catch(e){msg=e.message||String(e)}
+  toast(ok?'Đã lưu danh mục cho mọi tài khoản.':'Đã lưu trên máy này'+(msg?' ('+msg+')':'')+'.');if(S.Ds.length){veThongTin();capNhat()}}
+let dmTab='xa';
+$('#dmTabs').addEventListener('click',e=>{const b=e.target.closest('button[data-dm]');if(!b)return;dmTab=b.dataset.dm;veDanhMuc()});
+function veDanhMuc(){document.querySelectorAll('#dmTabs button').forEach(b=>b.classList.toggle('on',b.dataset.dm===dmTab));const B=$('#dmBody'),qt=laQT(),dis=qt?'':' disabled';
+  if(dmTab==='xa'){const q=boDau(($('#dmQ')||{}).value||'');
+    B.innerHTML='<div class="row" style="margin-bottom:10px"><label class="f" style="flex:1;max-width:340px">Tìm<input id="dmQ" placeholder="Gõ tên xã, phường, người phụ trách, mã" value="'+esc(($('#dmQ')||{}).value||'')+'"></label></div>'+
+      (qt?'':'<div class="msg info">Chỉ quản trị sửa được cột phó phòng Ngân sách.</div>')+
+      '<div class="scroll"><table class="t"><thead><tr><th>#</th><th>Xã, phường</th><th>Phòng giao dịch Kho bạc</th><th>Mã đơn vị</th><th>Mã KB</th><th>PGĐ phụ trách</th><th>Phó phòng Ngân sách</th></tr></thead><tbody>'+
+      S.mau.danhMuc.map((x,i)=>[x,i]).filter(([x])=>!q||boDau([x.ten,x.ky,x.pgd,x.ma_dv,x.ma_kb,(S.dmPp||{})[xaKey(x.ten)]||''].join(' | ')).includes(q)).map(([x,i])=>'<tr><td>'+(i+1)+'</td><td>'+esc(x.ten)+'</td><td>'+esc(x.pgd)+'</td><td title="'+esc(x.chuoi||'')+'">'+esc(x.ma_dv||'')+'</td><td>'+esc(x.ma_kb)+'</td><td>'+esc(x.ky)+'</td><td><input class="pp" data-pp="'+esc(xaKey(x.ten))+'" value="'+esc((S.dmPp||{})[xaKey(x.ten)]||'')+'"'+dis+' aria-label="Phó phòng Ngân sách phụ trách '+esc(x.ten)+'"></td></tr>').join('')+'</tbody></table></div>'+
+      (qt?'<details style="margin-top:12px"><summary style="cursor:pointer;font-weight:600">Dán cả danh sách phó phòng phụ trách</summary><p style="font-size:14px;color:var(--mut);margin:6px 0">Mỗi dòng một xã: tên xã, phường rồi dấu Tab (dán từ Excel hai cột) hoặc dấu gạch, rồi họ tên phó phòng.</p><textarea id="ppDan" rows="6" style="width:100%;font:inherit;border:1px solid var(--ln);border-radius:8px;padding:8px"></textarea><button class="btn sec" id="ppLuu" style="margin-top:6px">Nhận danh sách</button><div id="ppMsg"></div></details>':'')+
+      '<p style="font-size:13px;color:var(--mut);margin:10px 0 0">Chuỗi mã hạch toán đầy đủ: rê chuột vào ô mã đơn vị. Nguồn: tệp 06-thue-co-so-KBNN-hach-toan.xlsx, sheet DanhMuc (khớp 96/96). PGĐ phụ trách theo QĐ 12177/QĐ-STC. Cột phó phòng chỉ để biết, không in ra văn bản.</p>';
+    const qi=$('#dmQ');qi.oninput=()=>{const p=qi.selectionStart;veDanhMuc();const n=$('#dmQ');n.focus();n.setSelectionRange(p,p)};
+    B.querySelectorAll('[data-pp]').forEach(inp=>inp.onchange=()=>{const v=inp.value.trim();if(v)S.dmPp[inp.dataset.pp]=v;else delete S.dmPp[inp.dataset.pp];luuDm('pp')});
+    if($('#ppLuu'))$('#ppLuu').onclick=()=>{let n=0;const sai=[];$('#ppDan').value.split(/\r?\n/).map(l=>l.trim()).filter(Boolean).forEach(l=>{const m=l.split(/\t| - | – /);if(m.length<2){sai.push(l);return}const ten=m[0].trim(),ng=m.slice(1).join(' ').trim(),x=dmXa(ten);if(!x||!ng){sai.push(l);return}S.dmPp[xaKey(x.ten)]=ng;n++});
+      $('#ppMsg').innerHTML='<div class="msg '+(sai.length?'warn':'ok')+'">Nhận '+n+' xã, phường.'+(sai.length?' Chưa nhận được '+sai.length+' dòng: '+esc(sai.slice(0,5).join('; ')):'')+'</div>';if(n){luuDm('pp');veDanhMuc()}};
+    return}
+  if(dmTab==='dp'){
+    B.innerHTML='<p style="margin:0 0 10px;font-size:14px;color:var(--mut)">Mã dự phòng hiện khi soạn thông báo. App gợi ý mã đầu tiên có từ khóa xuất hiện trong nội dung; không khớp thì gợi ý mã đánh dấu "mặc định". App vẫn luôn để bạn chọn.</p>'+
+      '<div class="scroll"><table class="t"><thead><tr><th style="width:90px">Mã</th><th>Nội dung áp dụng</th><th>Từ khóa để gợi ý</th><th style="width:90px">Mặc định</th><th></th></tr></thead><tbody>'+
+      S.dmDp.map((e,i)=>'<tr><td><input data-dpi="'+i+'" data-f="ma" value="'+esc(e.ma)+'"'+dis+'></td><td><input data-dpi="'+i+'" data-f="ten" value="'+esc(e.ten||'')+'"'+dis+'></td><td><input data-dpi="'+i+'" data-f="tu_khoa" value="'+esc(e.tu_khoa||'')+'"'+dis+'></td><td><input type="radio" name="dpMd" data-dpmd="'+i+'"'+(e.mac_dinh?' checked':'')+dis+' aria-label="Mặc định"></td><td>'+(qt?'<button class="btn ghost" data-dpx="'+i+'" style="padding:2px 10px">Xoá</button>':'')+'</td></tr>').join('')+'</tbody></table></div>'+
+      (qt?'<button class="btn sec" id="dpThem" style="margin-top:8px">Thêm mã</button>':'');
+    B.querySelectorAll('[data-dpi]').forEach(inp=>inp.onchange=()=>{S.dmDp[+inp.dataset.dpi][inp.dataset.f]=inp.value.trim();luuDm('dp')});
+    B.querySelectorAll('[data-dpmd]').forEach(r=>r.onchange=()=>{S.dmDp.forEach((e,i)=>{if(i===+r.dataset.dpmd)e.mac_dinh=true;else delete e.mac_dinh});luuDm('dp')});
+    B.querySelectorAll('[data-dpx]').forEach(b=>b.onclick=()=>{if(!b.dataset.ok){b.dataset.ok=1;b.textContent='Bấm lần nữa';return}S.dmDp.splice(+b.dataset.dpx,1);luuDm('dp');veDanhMuc()});
+    if($('#dpThem'))$('#dpThem').onclick=()=>{S.dmDp.push({ma:'',ten:'',tu_khoa:''});veDanhMuc()};return}
+  B.innerHTML='<p style="margin:0 0 10px;font-size:14px;color:var(--mut)">Đoạn mã nguồn ngân sách tỉnh dùng cho phiếu trình TABMIS, lấy từ mẫu phiếu bạn gửi ngày 21/12/2026. App nhận nguồn theo từ khóa trong câu nguồn của quyết định. Gặp nguồn chưa có ở đây, app báo để bạn cung cấp đoạn mã.</p>'+
+    '<div class="scroll"><table class="t"><thead><tr><th>Tên nguồn</th><th>Từ khóa nhận nguồn</th><th>Đoạn mã</th><th></th></tr></thead><tbody>'+
+    S.dmNguon.map((e,i)=>'<tr><td><input data-ngi="'+i+'" data-f="ten" value="'+esc(e.ten)+'"'+dis+'></td><td><input data-ngi="'+i+'" data-f="tu_khoa" value="'+esc(e.tu_khoa||'')+'"'+dis+'></td><td><input data-ngi="'+i+'" data-f="chuoi" value="'+esc(e.chuoi||'')+'" style="font-family:Consolas,monospace;min-width:330px"'+dis+'></td><td>'+(qt?'<button class="btn ghost" data-ngx="'+i+'" style="padding:2px 10px">Xoá</button>':'')+'</td></tr>').join('')+'</tbody></table></div>'+
+    (qt?'<button class="btn sec" id="ngThem" style="margin-top:8px">Thêm nguồn</button>':'');
+  B.querySelectorAll('[data-ngi]').forEach(inp=>inp.onchange=()=>{const v=inp.value.trim();if(inp.dataset.f==='chuoi'&&v&&!/^\d+(\.\d+){11}$/.test(v)){toast('Đoạn mã cần đủ 12 đoạn số, cách nhau dấu chấm.');return}S.dmNguon[+inp.dataset.ngi][inp.dataset.f]=v;luuDm('nguon')});
+  B.querySelectorAll('[data-ngx]').forEach(b=>b.onclick=()=>{if(!b.dataset.ok){b.dataset.ok=1;b.textContent='Bấm lần nữa';return}S.dmNguon.splice(+b.dataset.ngx,1);luuDm('nguon');veDanhMuc()});
+  if($('#ngThem'))$('#ngThem').onclick=()=>{S.dmNguon.push({ten:'',tu_khoa:'',chuoi:''});veDanhMuc()}}
+
+/* ----- phiếu trình phê duyệt TABMIS (thông báo bổ sung có mục tiêu 1 xã) ----- */
+function timNguon(t){const s=chuanQt(t||'');let best=null,bi=1e9;(S.dmNguon||NGUON_MAC_DINH).forEach(e=>{if(!e.tu_khoa||!e.chuoi)return;const i=s.indexOf(chuanQt(e.tu_khoa));if(i>=0&&i<bi){bi=i;best=e}});return best}
+function chuoiXa(x,dp){const p=String(x.chuoi||'').split('.');if(p.length!==12)return '';p[11]=dp&&dp!=='khong'?dp:'000';return p.join('.')}
+function nhomTabmis(){if(S.kind!=='mot'||!S.Ds.length)return null;const d=S.Ds[0],o=S.o,x=dmXa(d.ds_xa[0]);if(!x||!x.chuoi)return null;
+  const G=[],them=(ngTxt,dp,tien)=>{const ng=timNguon(ngTxt),key=ng?ng.ten:'?'+ngTxt;let g=G.find(g=>g.key===key);if(!g)G.push(g={key,ng,txt:ngTxt,tien:0,con:[]});g.tien+=tien;let c=g.con.find(c=>c.dp===dp);if(!c)g.con.push(c={dp,tien:0});c.tien+=tien};
+  const ngChung=o.nguon||d.nguon||'';
+  if(o.ct&&o.ct.length){let cha=null;o.ct.forEach(it=>{if(it.so)cha=it;if(!it.la)return;const t=(cha&&cha.txt)||it.txt;them(timNguon(t)?t:(timNguon(it.txt)?it.txt:ngChung),it.dp||'khong',it.tien)})}
+  else{chuyenDpCu(o);const c=(o.dps||[]).filter(m=>m!=='khong');if(c.length>1)c.forEach(m=>them(ngChung,m,(o.dpTien||{})[m]||0));else them(ngChung,c[0]||'khong',d.so_tien)}
+  return {x,G,d}}
+const pad2=n=>String(n).padStart(2,'0');
+function butToan(G){const ng=G.find(g=>g.ng),kb=ng?ng.ng.chuoi.split('.')[9]:'0511',t=new Date();return kb+'.'+String(t.getFullYear()).slice(2)+pad2(t.getMonth()+1)+pad2(t.getDate())+'.'+MA_NV_TRINH+'.'+(S.o.tmStt||'01')}
+function veTabmis(){const c=$('#cTabmis'),r=nhomTabmis();c.classList.toggle('hide',!r);if(!r)return;const {x,G,d}=r,o=S.o;
+  const thieu=G.filter(g=>!g.ng),tongG=G.reduce((a,g)=>a+g.tien,0),tenx=x.cap+' '+d.ds_xa[0];
+  let h='<div class="scroll"><table class="t tabmis"><thead><tr><th>Nguồn</th><th>Đoạn mã</th><th class="num">Kinh phí (đồng)</th></tr></thead><tbody><tr class="ng"><td colspan="2">'+esc(upper1(tenx))+'</td><td class="num">'+fmt(tongG)+'</td></tr>';
+  G.forEach(g=>{h+='<tr class="ng"><td>'+(g.ng?esc(g.ng.ten):'<span class="badge b-bad">chưa có đoạn mã</span>')+'</td><td class="ma">'+(g.ng?esc(g.ng.chuoi):'<span style="font-family:var(--font);white-space:normal">'+esc(g.txt.slice(0,120))+'</span>')+'</td><td class="num">'+fmt(g.tien)+'</td></tr>'+
+    g.con.map(c=>'<tr class="con"><td></td><td class="ma">'+esc(chuoiXa(x,c.dp))+'</td><td class="num">'+fmt(c.tien)+'</td></tr>').join('')});
+  h+='</tbody></table></div>';
+  const loi=[];if(thieu.length)loi.push('Nguồn "'+esc(thieu[0].txt.slice(0,90))+'" chưa có đoạn mã trong danh mục. Bạn gửi trợ lý đoạn mã của nguồn này (quản trị cũng thêm được ở Danh mục, Nguồn tỉnh).');
+  if(tongG!==d.so_tien)loi.push('Cộng các dòng '+fmt(tongG)+' đồng, số tiền thông báo '+fmt(d.so_tien)+' đồng.');
+  if((S.thieu||[]).length)loi.push('Chọn xong các ô bắt buộc ở bước 3 trước.');
+  h+=loi.length?'<div class="msg warn" style="margin-top:8px">'+loi.join('<br>')+'</div>':'<div class="msg ok" style="margin-top:8px">Cộng các dòng của xã '+fmt(tongG)+' đồng, khớp số tiền thông báo. Đoạn cuối chuỗi của xã là mã dự phòng.</div>';
+  h+='<div class="fields" style="margin-top:10px"><label class="f">Số thứ tự cuối tên bút toán<input id="tmStt" value="'+esc(o.tmStt||'01')+'"></label><label class="f">Số Giao dịch/ID (để trống nếu chưa có)<input id="tmId" value="'+esc(o.tmId||'')+'"></label><label class="f">Lãnh đạo Phòng Ngân sách ký<input id="tmLd" value="'+esc(o.tmLd||(S.dmPp||{})[xaKey(x.ten)]||LD_PNS_MAC_DINH)+'"></label></div>'+
+    '<div class="row" style="margin-top:10px"><span style="font-size:14px;color:var(--mut)">Tên bút toán: <b id="tmBt" style="color:var(--tx)">'+esc(butToan(G))+'</b> · PGĐ ký: '+esc(o.ky||x.ky)+'</span><span style="flex:1"></span><button class="btn" id="btnTabmis"'+(loi.length?' disabled':'')+'>Xuất phiếu TABMIS</button></div><div id="tmMsg"></div>';
+  $('#tabmisBody').innerHTML=h;
+  [['#tmStt','tmStt'],['#tmId','tmId'],['#tmLd','tmLd']].forEach(([id,k])=>$(id).onchange=e=>{o[k]=e.target.value.trim();$('#tmBt').textContent=butToan(G);henLuuNhap()});
+  $('#btnTabmis').onclick=async()=>{try{const n=tenTabmis();taiVe(await xuatTabmis(),n);$('#tmMsg').innerHTML='<div class="msg ok">Đã tải '+esc(n)+' về máy.</div>'}catch(e){$('#tmMsg').innerHTML='<div class="msg bad">'+esc(e.message||e)+'</div>'}}}
+function tenTabmis(){const d=S.Ds[0];return 'TRINH KY TABMIS - '+khongDau(d.ds_xa[0])+' (QD '+d.so+').docx'}
+async function xuatTabmis(){const r=nhomTabmis();if(!r)throw new Error('Phiếu TABMIS chỉ làm cho thông báo bổ sung có mục tiêu một xã, phường.');
+  if(!S.mau.files['mau-phieu-tabmis.docx'])throw new Error('Thiếu mẫu phiếu TABMIS trong app.');
+  const {x,G,d}=r,o=S.o,tenx=x.cap+' '+d.ds_xa[0],m=await moMau('mau-phieu-tabmis.docx'),doc=m.doc;
+  const ps=()=>Array.from(doc.getElementsByTagNameNS(W,'p')),tim=re=>ps().find(p=>re.test(ptext(p)));
+  const dat=(re,t)=>{const p=tim(re);if(p)setText(p,t)};
+  dat(/^\s*Về việc bổ sung/,'Về việc bổ sung có mục tiêu năm 2026 cho ngân sách '+tenx);
+  dat(/^\s*theo Quyết định số/,'theo Quyết định số '+d.so+'/QĐ-UBND ngày '+String(d.ngay).split('/').map(v=>v.length===1?'0'+v:v).join('/')+' của UBND tỉnh');
+  dat(/Tên bút toán/,' - Tên bút toán/ loại dossier: '+butToan(G));
+  dat(/Số Giao dịch\/ID/,'- Số Giao dịch/ID: '+(o.tmId||''));
+  const tb=tables(doc)[0],R=trs(tb),oc=(tc,t)=>{const pp=tcParas(tc);setText(pp[0],t);pp.slice(1).forEach(p=>p.remove())};
+  const c1=tcs(R[1]);oc(c1[0],upper1(tenx));oc(c1[c1.length-1],fmt(G.reduce((a,g)=>a+g.tien,0)));
+  const mauNg=R[2],mauCon=R[3];R.slice(2).forEach(r=>r.remove());
+  G.forEach(g=>{const rn=mauNg.cloneNode(true),cn=tcs(rn);oc(cn[0],g.ng.ten);oc(cn[1],g.ng.chuoi);oc(cn[2],fmt(g.tien));tb.appendChild(rn);
+    g.con.forEach(c=>{const rc=mauCon.cloneNode(true),cc=tcs(rc);oc(cc[0],'');oc(cc[1],chuoiXa(x,c.dp));oc(cc[2],fmt(c.tien));tb.appendChild(rc)})});
+  const ld=ps().find(p=>ptext(p).trim()===LD_PNS_MAC_DINH);if(ld)setText(ld,o.tmLd||(S.dmPp||{})[xaKey(x.ten)]||LD_PNS_MAC_DINH);
+  const pgd=ps().find(p=>ptext(p).trim()==='Trần Văn Vũ');if(pgd)setText(pgd,o.ky||x.ky);
+  return dongGoi(m)}
+
+/* ----- theo dõi mã dự phòng (Hồ sơ) ----- */
+function dpPhan(r){const o=r.o||{},out={};if(r.kind==='vptu')return out;
+  if(r.kind==='mot'&&o.ct&&o.ct.length){o.ct.filter(x=>x.la).forEach(x=>{const m=x.dp||'khong';out[m]=(out[m]||0)+x.tien});return out}
+  const oo=Object.assign({},o);chuyenDpCu(oo);const sel=oo.dps||[],c=sel.filter(m=>m!=='khong'),tong=tongTien(r.Ds);
+  if(!sel.length)return out;if(!c.length){out.khong=tong;return out}if(c.length===1){out[c[0]]=tong;return out}c.forEach(m=>out[m]=(oo.dpTien||{})[m]||0);return out}
+const thangCua=t=>{const d=new Date(t);return pad2(d.getMonth()+1)+'/'+d.getFullYear()};
+function dongTheoDoi(){const th=($('#dpThang')||{}).value||'',rows=[];
+  dsNhap().filter(r=>r.xuat&&(!th||thangCua(r.xuat)===th)).forEach(r=>{const ph=dpPhan(r),xa=r.kind==='nhieu'?((r.Ds[0]||{}).ds_xa||[]).length+' xã, phường':((r.Ds[0]||{}).ds_xa||[])[0]||'';
+    Object.keys(ph).forEach(m=>rows.push({ma:m,qd:r.Ds.map(d=>d.so).join(', '),xa,tien:ph[m],ngay:r.xuat}))});
+  return rows}
+function veTheoDoi(){const sel=$('#dpThang');if(!sel)return;const cu=sel.value,ths=[...new Set(dsNhap().filter(r=>r.xuat).map(r=>thangCua(r.xuat)))];
+  sel.innerHTML='<option value="">Tất cả</option>'+ths.map(t=>'<option'+(t===cu?' selected':'')+'>'+t+'</option>').join('');
+  const rows=dongTheoDoi(),ma=[...new Set(rows.map(r=>r.ma))].sort();
+  if(!rows.length){$('#dpTheoDoi').innerHTML='<div class="empty">Chưa có thông báo nào đã xuất'+(sel.value?' trong tháng này':'')+'.</div>';return}
+  const ten=m=>m==='khong'?'Không hạch toán':'Mã '+m;
+  $('#dpTheoDoi').innerHTML='<div class="tiles" style="margin-bottom:10px">'+ma.map(m=>'<div class="tile" style="--c:'+(m==='023'?'#8a6fd1':m==='200'?'#0f5fb0':'#6b7a90')+'"><b style="font-size:18px">'+fmt(rows.filter(r=>r.ma===m).reduce((a,r)=>a+r.tien,0))+'</b><span>'+ten(m)+' · '+rows.filter(r=>r.ma===m).length+' thông báo</span></div>').join('')+'</div>'+
+    '<div class="scroll"><table class="t"><thead><tr><th>Mã dự phòng</th><th>Quyết định</th><th>Xã, phường</th><th class="num">Số tiền</th><th>Ngày xuất</th></tr></thead><tbody>'+
+    ma.map(m=>rows.filter(r=>r.ma===m).map(r=>'<tr><td>'+ten(m)+'</td><td>'+esc(r.qd)+'</td><td>'+esc(r.xa)+'</td><td class="num">'+fmt(r.tien)+'</td><td>'+esc(gio(r.ngay))+'</td></tr>').join('')).join('')+'</tbody></table></div>'}
+$('#dpThang').addEventListener('change',veTheoDoi);
+$('#dpExcel').onclick=async()=>{const rows=dongTheoDoi();if(!rows.length)return toast('Chưa có dòng nào để xuất.');
+  const wb=new ExcelJS.Workbook(),ws=wb.addWorksheet('Theo doi ma du phong');
+  ws.columns=[{header:'Mã dự phòng',width:16},{header:'Quyết định',width:18},{header:'Xã, phường',width:24},{header:'Số tiền (đồng)',width:18},{header:'Ngày xuất',width:18}];
+  ws.getRow(1).font={bold:true};rows.sort((a,b)=>a.ma.localeCompare(b.ma)).forEach(r=>ws.addRow([r.ma==='khong'?'Không hạch toán':r.ma,r.qd,r.xa,r.tien,new Date(r.ngay).toLocaleDateString('vi-VN')]));
+  const n=rows.length+1;ws.addRow(['Tổng cộng','','',{formula:'SUM(D2:D'+n+')',result:rows.reduce((a,r)=>a+r.tien,0)},'']).font={bold:true};ws.getColumn(4).numFmt='#,##0';
+  const th=$('#dpThang').value;taiVe(new Blob([await wb.xlsx.writeBuffer()],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),'Theo doi ma du phong'+(th?' '+th.replace('/','-'):'')+'.xlsx')};
+
+/* ----- lưu nháp trên máy chủ (thông tin gọn, không lưu tệp) ----- */
+let henDay=null;
+function dayNhap(rec){clearTimeout(henDay);henDay=setTimeout(async()=>{try{const r=await api({a:'nhapLuu',rec});if(r&&r.ok)$('#savedMsg').textContent='Đã lưu nháp (cả máy chủ) lúc '+new Date().toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'})}catch(e){}},2500)}
+async function taiNhapMayChu(){try{const r=await api({a:'nhapDs'});if(!r||!r.ok||!Array.isArray(r.ds))return;
+  const M={};dsNhap().concat(r.ds).forEach(x=>{if(x&&x.id&&(!M[x.id]||(x.t||0)>(M[x.id].t||0)))M[x.id]=x});
+  const moi=Object.values(M).sort((a,b)=>(b.t||0)-(a.t||0)).slice(0,40);ghiNhap(moi);veNav();const t=ls('the');if(t==='home')veHome();if(t==='hoso')veHoSo();
+  const chuaLen=dsNhap().filter(x=>!r.ds.some(y=>y.id===x.id));for(const x of chuaLen.slice(0,10))await api({a:'nhapLuu',rec:x}).catch(()=>{})}catch(e){}}
+
+/* ----- thả tệp quyết định vào bất kỳ chỗ nào ----- */
+(function(){let n=0;const ov=document.createElement('div');ov.className='ovDrop hide';ov.textContent='Thả để đọc quyết định';document.body.appendChild(ov);
+  const coTep=e=>e.dataTransfer&&Array.from(e.dataTransfer.types||[]).includes('Files'),bo=()=>ls('the')==='kiem'||$('#appRoot').classList.contains('hide');
+  document.addEventListener('dragenter',e=>{if(!coTep(e)||bo())return;n++;ov.classList.remove('hide')});
+  document.addEventListener('dragleave',e=>{if(!coTep(e)||bo())return;n=Math.max(0,n-1);if(!n)ov.classList.add('hide')});
+  document.addEventListener('dragover',e=>{if(!coTep(e)||bo())return;e.preventDefault()});
+  document.addEventListener('drop',e=>{n=0;ov.classList.add('hide');if(!coTep(e)||bo())return;if(e.target.closest&&e.target.closest('#drop'))return;e.preventDefault();
+    const f=Array.from(e.dataTransfer.files).filter(x=>/\.(pdf|docx)$/i.test(x.name));if(!f.length)return toast('App đọc được tệp PDF hoặc Word .docx.');batDauMoi('tb');docCacTep(f)})})();
 
 if(!window.NO_AUTOSTART)khoiDong();
 </script>
