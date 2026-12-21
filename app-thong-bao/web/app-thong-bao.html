@@ -727,12 +727,17 @@ async function docCacTep(files,opt){opt=opt||{};S.pool=S.pool||[];
     if(/Số:\s*\d+\s*\/\s*QĐ-UBND/.test(r.text)&&/Điều 1\./.test(r.text)){const d=parseQD(r.text);d.file=r.name;x.loai='qd';x.d=d;x.kind=kindOf([d]);x.nhom=x.kind==='vptu'?'vptu|'+xaKey(d.ds_xa[0]||''):x.kind+'|'+d.so;return x}
     if(r.pages&&(r.lines||[]).some(l=>/^TỔNG HỢP|^STT\b|^Phụ lục|^PHỤ LỤC/.test(l))){x.loai='pl';return x}
     x.loai='khac';x.van=['Không thấy "Số: .../QĐ-UBND" và "Điều 1." nên app không nhận là quyết định. Nếu là bản quét không dấu, bạn chép lại thành Word.'];return x});
-  const qs=kt.filter(x=>x.loai==='qd'),dem={};qs.forEach(x=>dem[x.d.so]=(dem[x.d.so]||0)+1);
+  /* cùng số QĐ đưa 2 lần (H 21/12): giống hệt thì bỏ qua bản sau; khác số tiền, ngày thì báo đỏ, không dùng bản sau */
+  const dau={};kt.forEach((x,i)=>{if(x.loai!=='qd')return;const f=dau[x.d.so];if(f===undefined){dau[x.d.so]=i;return}const y=kt[f],kh=[];
+    if(y.d.so_tien!==x.d.so_tien)kh.push('số tiền '+fmt(x.d.so_tien||0)+' so với '+fmt(y.d.so_tien||0));if(y.d.ngay!==x.d.ngay)kh.push('ngày '+x.d.ngay+' so với '+y.d.ngay);
+    x.loai='trung';x.giong=!kh.length;x.van=[x.giong?'Trùng hoàn toàn với tệp '+(f+1)+' (cùng số, ngày, số tiền). App bỏ qua tệp này, chỉ dùng tệp '+(f+1)+'.':'Cùng số QĐ '+x.d.so+' với tệp '+(f+1)+' nhưng khác '+kh.join(', ')+'. App không dùng tệp này; nếu tệp này mới đúng thì xóa tệp '+(f+1)+'.'];
+    if(!x.giong)(y.vanTrung=y.vanTrung||[]).push('Tệp '+(i+1)+' cùng số QĐ nhưng khác nội dung, bạn kiểm tra lại.')});
+  const qs=kt.filter(x=>x.loai==='qd');
   const nhoms=[];qs.forEach(x=>{if(!nhoms.includes(x.nhom))nhoms.push(x.nhom)});
   const pls=kt.filter(x=>x.loai==='pl');
   kt.forEach(x=>{x.van=x.van||[];x.ok=[];
     if(x.loai==='qd'){const d=x.d;
-      if(dem[d.so]>1)x.van.push('Trùng số QĐ '+d.so+' với tệp khác; app chỉ dùng một bản.');
+      if(x.vanTrung)x.van.push(...x.vanTrung);
       if(!d.so_tien)x.van.push('Chưa đọc được số tiền ở Điều 1.');else x.ok.push('đọc được số tiền');
       if(d.so_tien&&!d.chu_ok)x.van.push('Số tiền bằng chữ trong QĐ chưa khớp số.');else if(d.so_tien)x.ok.push('chữ khớp số');
       if(x.kind!=='vptu'){const thieu=d.ds_xa.filter(t=>!dmXa(t));if(thieu.length)x.van.push('Chưa thấy trong danh mục 96 xã: '+thieu.join(', ')+'.');else x.ok.push('xã có trong danh mục')}
@@ -783,17 +788,17 @@ async function xuatTatCa(){chupViec();const cur=S.nhomChon,ks=Object.keys(S.viec
     taiVe(await z.generateAsync({type:'blob'}),zn);$('#exportMsg').innerHTML='<div class="msg ok">Đã tải '+esc(zn)+' gồm '+ten.length+' tệp: '+esc(ten.join('; '))+'.</div>';toast('Đã xuất '+ks.length+' việc.')}
   catch(e){napViec(cur);toast('Xuất chưa được: '+(e.message||e),6000)}
   veKiemDauVao();veViecBar();veThongTin();await capNhat()}
-const TEN_LOAI_TEP={qd:'Quyết định',pl:'Phụ lục',quet:'Bản quét',khac:'Không nhận ra',loi:'Lỗi đọc'};
+const TEN_LOAI_TEP={trung:'Quyết định trùng',qd:'Quyết định',pl:'Phụ lục',quet:'Bản quét',khac:'Không nhận ra',loi:'Lỗi đọc'};
 function veKiemDauVao(){const kt=S.kt||[];$('#fList').innerHTML='';if(!kt.length){$('#readMsg').innerHTML='';return}
   const vNhieu=(S.viec||{})[S.nhomChon]&&S.viec[S.nhomChon].kind==='nhieu';kt.forEach(x=>{x.dang=x.loai==='qd'?x.nhom===S.nhomChon:(x.loai==='pl'?!!vNhieu:false)});
-  const nQ=kt.filter(x=>x.loai==='qd').length,nP=kt.filter(x=>x.loai==='pl').length,nB=kt.filter(x=>!['qd','pl'].includes(x.loai)).length,nh=[...new Set(kt.filter(x=>x.nhom).map(x=>x.nhom))];
+  const nQ=kt.filter(x=>x.loai==='qd').length,nP=kt.filter(x=>x.loai==='pl').length,nT=kt.filter(x=>x.loai==='trung').length,nB=kt.filter(x=>!['qd','pl','trung'].includes(x.loai)).length,nh=[...new Set(kt.filter(x=>x.nhom).map(x=>x.nhom))];
   const dangQ=kt.filter(x=>x.dang&&x.loai==='qd').map(x=>'QĐ '+x.d.so);
-  let h='<div class="ktHead"><b>Kiểm tra đầu vào</b><span>'+kt.length+' tệp: '+nQ+' quyết định'+(nP?', '+nP+' phụ lục':'')+(nB?', <span class="bad">'+nB+' không dùng được</span>':'')+'</span>'+(nh.length>1?'<span class="warnTxt">Có '+nh.length+' việc khác nhau, mỗi việc một thông báo. Chọn việc ở hàng thẻ bên dưới hoặc nút "Soạn QĐ này".</span>':'')+'<span class="sp"></span><button class="btn ghost sm" id="ktThem">Thêm tệp</button><button class="btn ghost sm" id="ktXoaHet">Xóa hết</button></div>';
+  let h='<div class="ktHead"><b>Kiểm tra đầu vào</b><span>'+kt.length+' tệp: '+nQ+' quyết định'+(nP?', '+nP+' phụ lục':'')+(nT?', <span class="warnTxt">'+nT+' tệp trùng, bỏ qua</span>':'')+(nB?', <span class="bad">'+nB+' không dùng được</span>':'')+'</span>'+(nh.length>1?'<span class="warnTxt">Có '+nh.length+' việc khác nhau, mỗi việc một thông báo. Chọn việc ở hàng thẻ bên dưới hoặc nút "Soạn QĐ này".</span>':'')+'<span class="sp"></span><button class="btn ghost sm" id="ktThem">Thêm tệp</button><button class="btn ghost sm" id="ktXoaHet">Xóa hết</button></div>';
   h+='<div class="scroll"><table class="t ktTbl"><thead><tr><th style="width:34px">#</th><th>Tệp</th><th style="width:110px">Nhận ra là</th><th style="width:150px">Số, ngày</th><th>Đơn vị nhận</th><th class="num" style="width:150px">Số tiền (đồng)</th><th>Kiểm tra</th><th style="width:112px">Soạn</th><th style="width:44px"></th></tr></thead><tbody>'+
-    kt.map((x,i)=>{const d=x.d,bad=!['qd','pl'].includes(x.loai),cls=bad?'kt-bad':(x.van.length?'kt-warn':'kt-ok');
+    kt.map((x,i)=>{const d=x.d,bad=!['qd','pl'].includes(x.loai)&&!x.giong,cls=bad?'kt-bad':(x.van.length?'kt-warn':'kt-ok');
       const kq=(x.van.length?x.van.map(v=>'<div class="kv">'+esc(v)+'</div>').join(''):'')+(x.ok.length&&!x.van.length?'<div class="kk">Đạt: '+esc(x.ok.join(', '))+'</div>':'');
-      const soan=x.loai==='qd'?(x.dang?'<span class="badge b-ok">Đang soạn</span>':'<button class="btn ghost sm" data-ktnhom="'+esc(x.nhom)+'">Soạn QĐ này</button>'):(x.loai==='pl'?(x.dang?'<span class="badge b-ok">Kèm theo</span>':'<span class="mut">chưa dùng</span>'):'<span class="badge b-bad">Không dùng</span>');
-      return '<tr class="'+cls+(x.dang?' kt-dang':'')+'"><td class="c">'+(i+1)+'</td><td class="ten" title="'+esc(x.name)+'">'+esc(x.name)+'</td><td>'+TEN_LOAI_TEP[x.loai]+(x.loai==='qd'?'<div class="mut">'+({mot:'1 xã',nhieu:'nhiều xã',vptu:'đơn vị'}[x.kind])+'</div>':'')+'</td><td>'+(d?esc(d.so)+'/QĐ-UBND<div class="mut">'+esc(d.ngay)+'</div>':'')+'</td><td>'+(d?esc(d.ds_xa.length>3?d.ds_xa.length+' xã, phường':d.ds_xa.join(', ')):'')+'</td><td class="num">'+(d&&d.so_tien?'<b>'+fmt(d.so_tien)+'</b>':'')+'</td><td>'+kq+'</td><td>'+soan+'</td><td><button class="btn ghost sm xoaTep" data-ktxoa="'+esc(x.key)+'" title="Xóa tệp này">✕</button></td></tr>'}).join('')+'</tbody></table></div>';
+      const soan=x.loai==='qd'?(x.dang?'<span class="badge b-ok">Đang soạn</span>':'<button class="btn ghost sm" data-ktnhom="'+esc(x.nhom)+'">Soạn QĐ này</button>'):(x.loai==='pl'?(x.dang?'<span class="badge b-ok">Kèm theo</span>':'<span class="mut">chưa dùng</span>'):x.giong?'<span class="badge">Bỏ qua (trùng)</span>':'<span class="badge b-bad">Không dùng</span>');
+      return '<tr class="'+cls+(x.dang?' kt-dang':'')+'"><td class="c">'+(i+1)+'</td><td class="ten" title="'+esc(x.name)+'">'+esc(x.name)+'</td><td>'+TEN_LOAI_TEP[x.loai]+(x.loai==='qd'||x.loai==='trung'?'<div class="mut">'+({mot:'1 xã',nhieu:'nhiều xã',vptu:'đơn vị'}[x.kind])+'</div>':'')+'</td><td>'+(d?esc(d.so)+'/QĐ-UBND<div class="mut">'+esc(d.ngay)+'</div>':'')+'</td><td>'+(d?esc(d.ds_xa.length>3?d.ds_xa.length+' xã, phường':d.ds_xa.join(', ')):'')+'</td><td class="num">'+(d&&d.so_tien?'<b>'+fmt(d.so_tien)+'</b>':'')+'</td><td>'+kq+'</td><td>'+soan+'</td><td><button class="btn ghost sm xoaTep" data-ktxoa="'+esc(x.key)+'" title="Xóa tệp này">✕</button></td></tr>'}).join('')+'</tbody></table></div>';
   $('#readMsg').innerHTML='<div class="ktBox">'+h+'</div>'+(dangQ.length?'<div class="msg ok">Đang soạn: '+esc(dangQ.join(', '))+'.</div>':'<div class="msg bad">Chưa có quyết định dùng được. Bạn xem cột Kiểm tra ở bảng trên.</div>');
   document.querySelectorAll('[data-ktxoa]').forEach(b=>b.onclick=()=>{S.pool=S.pool.filter(f=>keyTep(f)!==b.dataset.ktxoa);docCacTep()});
   document.querySelectorAll('[data-ktnhom]').forEach(b=>b.onclick=()=>chonViec(b.dataset.ktnhom));
