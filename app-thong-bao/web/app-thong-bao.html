@@ -232,7 +232,10 @@ function parseQD(T){
   m=d.trich_yeu.match(/cho (?:ngân sách )?(các xã|xã|phường|các phường)\s+(.+)$/);
   if(m){d.loai_dv=m[1];d.ds_xa=m[2].split(',').map(x=>x.trim()).filter(Boolean)}
   else{d.loai_dv='đơn vị';m=d.trich_yeu.match(/cho (.+)$/);d.ds_xa=m?[m[1].trim()]:[]}
-  m=T.match(/Điều 1\.(.*?)Điều 2\./);const d1=m?m[1].trim():'';d.dieu1=d1;if(!m)d.warn.push('dieu1');
+  m=T.match(/Điều 1\.(.*?)Điều 2\./);let d1=m?m[1].trim():'';d.dieu1=d1;if(!m)d.warn.push('dieu1');
+  d.khac=[];/* Điều 1 có khoản chỉ cho xã dùng nguồn của mình (không bổ sung từ tỉnh), như QĐ 24672: thông báo chỉ lấy khoản xuất ngân sách tỉnh */
+  if(/^Thống nhất/.test(d1)){const it=d1.split(/\s+(?=\d\.\s+\p{Lu})/u).slice(1).map(x=>x.trim());const bs=it.filter(x=>/^\d\.\s+Xuất ngân sách/.test(x)&&/bổ sung có mục tiêu/.test(x));
+    if(bs.length===1&&it.length>1){d.khac=it.filter(x=>x!==bs[0]).map(x=>{const m=x.match(/số tiền ([\d.]+) đồng/);return {txt:x.replace(/^\d\.\s+/,''),tien:m?soTien(m[1]):0}});d1=bs[0].replace(/^\d\.\s+/,'')}}
   m=d1.match(/\d\.\s*Bổ sung có mục tiêu năm \d{4} cho ngân sách [^,]+, số tiền ([\d.]+) đồng \(([^)]*)\)/)||d1.match(/số tiền ([\d.]+) đồng \(([^)]*)\)/);
   d.so_tien=m?soTien(m[1]):0;d.chu_qd=m?m[2]:'';if(!m)d.warn.push('so_tien');
   m=d1.match(/Tổng mức ngân sách tỉnh hỗ trợ dự án không vượt quá ([\d.]+)/);d.tong_muc=m?soTien(m[1]):null;
@@ -244,7 +247,8 @@ function parseQD(T){
   m=d1.match(/(?:Nguồn kinh phí|Nguồn vốn bố trí năm \d{4}):\s*(.+?)(?=\s\d\.\s|$)/);let ng=m?m[1].trim():'';
   if((ng.match(/\)/g)||[]).length>(ng.match(/\(/g)||[]).length)ng=ng.split(').').join('.').replace(/\)+$/,'');
   ng=ng.split(' - ').join(' – ');d.nguon=ng?upper1(ng):'';
-  m=d1.match(/\((nguồn [^)]+)\)/);d.nguon_ngoac=m?m[1]:'';
+  m=d1.match(/\((?:từ )?(nguồn [^)]+)\)/);d.nguon_ngoac=m?m[1]:'';
+  if(!d.nguon&&d.nguon_ngoac&&/^Xuất ngân sách[^(]*\((?:từ )?nguồn/.test(d1))d.nguon=upper1(d.nguon_ngoac)+'.';
   d.co_phu_luc=d1.toLowerCase().includes('phụ lục đính kèm');
   d.chu_ok=!!d.so_tien&&chuanChu(bangChu(d.so_tien))===chuanChu(d.chu_qd);
   d.ct=d.loai_dv==='đơn vị'?[]:chiTietDieu1(d1);
@@ -263,9 +267,9 @@ function khoanDieu1(d1){const t=d1.split('cụ thể như sau:').slice(1).join('
 function chiTietDieu1(d1){const i=d1.indexOf('cụ thể như sau:');if(i<0)return [];
   const t=d1.slice(i+15).trim();
   const parts=t.split(/\s+(?=\d{1,2}\.\s+\p{Lu})|(?<=[:;.])\s+(?=-\s)/u).map(x=>x.trim()).filter(Boolean);
-  const out=parts.map(x=>{const so=/^\d{1,2}\.\s/.test(x),m=x.match(/số tiền:?\s*(\d{1,3}(?:\.\d{3})+)\s*đồng/)||x.match(/(\d{1,3}(?:\.\d{3})+)\s*đồng[;.,]?\s*$/);
-    const txt=x.split(' - ').join(' – ').replace(/^-\s+/,'- ');
-    let ten=txt.replace(/^(\d{1,2}\.|-)\s*/,'').replace(/:\s*\d{1,3}(?:\.\d{3})+\s*đồng[;.]?$/,'').replace(/^Kinh phí\s+/,'');
+  const out=parts.map(x=>{const so=/^\d{1,2}\.\s/.test(x),m=x.match(/số tiền:?\s*(\d{1,3}(?:\.\d{3})+)\s*đồng/)||x.match(/(\d{1,3}(?:\.\d{3})+)\s*đồng[;.,]?\s*$/)||x.match(/(\d{1,3}(?:\.\d{3})+)\s*đồng\s+để\s/);
+    const txt=x.split(' - ').join(' – ').replace(/^-\s+/,'- ').replace(/NĐ-CP CP\b/g,'NĐ-CP');/* QĐ 24662 gõ lặp "NĐ-CP CP" */
+    let ten=txt.replace(/^(\d{1,2}\.|-)\s*/,'').replace(/(?::|\s+là)\s*\d{1,3}(?:\.\d{3})+\s*đồng[;.]?$/,'').replace(/^Kinh phí\s+/,'');
     if(so){const m2=txt.match(/đồng,?\s*(?:để\s+)?(.+?)[.:]?$/);if(m2)ten=m2[1]}
     return {txt,so,tien:m?soTien(m[1]):0,ten,cha:so&&/cụ thể:?$/.test(txt)}});
   if(out.length<2||!out.some(x=>x.tien))return [];
@@ -330,13 +334,14 @@ function dmXa(ten){return S.dmIdx[xaKey(ten)]||null}
 
 function textMotXa(d,o){const x=dmXa(d.ds_xa[0])||{cap:'xã',pgd:'',ky:''};const cap=x.cap,tenx=cap+' '+d.ds_xa[0],pgd=o.pgd||x.pgd,pb=pgdBody(pgd);
   const md=o.muc_dich;let them,de;if(/^dự án/.test(md)){them=' thực hiện '+md;de='thực hiện '+md}else{them=' kinh phí '+md;de=md}
+  them=them.replace(/ trên địa bàn (?:xã|phường) [^,;.]+$/,'');
   if(o.ct&&o.ct.length)them='';/* quyết định nhiều khoản: tiêu đề chỉ ghi tên xã (H chỉnh 10/12/2026) */
   if(d.theo_qd)de+=' theo '+d.theo_qd;
   const T={tieu_de:'Về việc bổ sung có mục tiêu năm 2026 cho ngân sách '+tenx+them,cc1:CC_TT133,
     cc2:'Căn cứ Quyết định số '+d.so+'/QĐ-UBND ngày '+d.ngay+' của UBND tỉnh '+lower1(d.trich_yeu)+'.',
     tien:'Sở Tài chính thông báo số bổ sung có mục tiêu năm 2026 từ ngân sách cấp tỉnh cho ngân sách '+tenx+', số tiền '+fmt(d.so_tien)+' đồng ('+bangChu(d.so_tien)+') để '+de+(o.ct&&o.ct.length?', cụ thể như sau:':'.'),
     nguon:'Nguồn kinh phí: '+(o.nguon||''),
-    rut:'Căn cứ số kinh phí theo Thông báo của Sở Tài chính, đề nghị UBND '+tenx+' thực hiện rút dự toán tại '+pb+' thuộc Kho bạc nhà nước khu vực XVIII'+(o.ct&&o.ct.length?cauDp(o.ct,pb):o.ma_dp==='co'?'; đề nghị '+pb+' thuộc Kho bạc nhà nước khu vực XVIII thực hiện hạch toán mã dự phòng 200 khi nhập, phân bổ dự toán cho đơn vị sử dụng ngân sách theo quy định.':' và thực hiện nhập, phân bổ dự toán cho đơn vị sử dụng ngân sách theo quy định.'),
+    rut:'Căn cứ số kinh phí theo Thông báo của Sở Tài chính, đề nghị UBND '+tenx+' thực hiện rút dự toán tại '+pb+' thuộc Kho bạc nhà nước khu vực XVIII'+(o.ct&&o.ct.length?cauDp(o.ct,pb):o.ma_dp==='co'||o.ma_dp==='co023'?'; đề nghị '+pb+' thuộc Kho bạc nhà nước khu vực XVIII thực hiện hạch toán mã dự phòng '+(o.ma_dp==='co023'?'023':'200')+' khi nhập, phân bổ dự toán cho đơn vị sử dụng ngân sách theo quy định.':' và thực hiện nhập, phân bổ dự toán cho đơn vị sử dụng ngân sách theo quy định.'),
     tn:'UBND '+tenx+' có trách nhiệm quản lý, sử dụng, quyết toán kinh phí theo quy định hiện hành, hồ sơ, chứng từ phải đảm bảo đầy đủ, chặt chẽ, trung thực, không để xảy ra sai sót, tiêu cực, lãng phí, thất thoát ngân sách.',
     ket:'Sở Tài chính thông báo để UBND '+tenx+', Kho bạc nhà nước khu vực XVIII và '+pb+' thuộc Kho bạc nhà nước khu vực XVIII biết, phối hợp thực hiện./.',
     ky:o.ky||x.ky};
@@ -502,11 +507,12 @@ function veThongTin(){const d=S.Ds[0],o=S.o,k=S.kind;let h='';
     '<label class="f">Người soạn (dòng Lưu)<input id="oSoan" value="'+esc(o.soan)+'"></label></div>';
   h+='<div class="scroll"><table class="t"><thead><tr><th>Quyết định</th><th>Ngày</th><th>Trích yếu</th><th class="num">Số tiền Điều 1</th><th>Bằng chữ</th></tr></thead><tbody>'+
     S.Ds.map(x=>'<tr><td>'+esc(x.so)+'/QĐ-UBND</td><td>'+esc(x.ngay)+'</td><td>'+esc(x.trich_yeu)+'</td><td class="num">'+fmt(x.so_tien)+(x.tong_muc?'<div style="font-size:12px;color:var(--mut)">tổng mức dự án '+fmt(x.tong_muc)+', app lấy số bổ sung năm 2026</div>':'')+'</td><td>'+badgeOk(x.chu_ok,x.chu_ok?'khớp số':'QĐ ghi chữ khác số')+'</td></tr>').join('')+'</tbody></table></div>';
+  S.Ds.forEach(x=>(x.khac||[]).forEach(c=>{h+='<div class="msg warn" style="margin-top:8px">QĐ '+esc(x.so)+' có khoản không phải bổ sung từ ngân sách tỉnh'+(c.tien?' ('+fmt(c.tien)+' đồng)':'')+', thông báo chưa đưa vào: '+esc(c.txt.slice(0,220))+(c.txt.length>220?'...':'')+'</div>'}));
   h+='<div class="fields" style="margin-top:12px">';
   if(k==='mot'||k==='nhieu'){
     h+='<label class="f">Mục đích (sau chữ "để")<textarea id="oMuc">'+esc(o.muc_dich)+'</textarea></label>';
     if(k==='mot'&&!(o.ct&&o.ct.length))h+='<label class="f">Nguồn kinh phí<textarea id="oNguon">'+esc(o.nguon)+'</textarea></label>';
-    if(!(k==='mot'&&o.ct&&o.ct.length))h+='<div class="f '+(o.ma_dp?'':'need')+'" id="dpBox" style="padding:6px"><span style="font-size:13px;color:var(--mut)">Hạch toán mã dự phòng 200? <span class="i" tabindex="0" data-tip="Bạn đã dặn: app luôn hỏi, không tự đoán. Có thì thông báo thêm câu đề nghị Kho bạc hạch toán mã dự phòng 200.">i</span></span><div class="radio"><label><input type="radio" name="dp" value="co" '+(o.ma_dp==='co'?'checked':'')+'> Có</label><label><input type="radio" name="dp" value="khong" '+(o.ma_dp==='khong'?'checked':'')+'> Không</label></div></div>'}
+    if(!(k==='mot'&&o.ct&&o.ct.length))h+='<div class="f '+(o.ma_dp?'':'need')+'" id="dpBox" style="padding:6px">'+(k==='mot'?'<span style="font-size:13px;color:var(--mut)">Hạch toán mã dự phòng? <span class="i" tabindex="0" data-tip="App luôn hỏi, không tự chọn. Quy tắc bạn dặn 10/12: nội dung theo Nghị định 154/2025/NĐ-CP mã 023, nội dung khác mã 200.">i</span> gợi ý theo quy tắc: mã '+dpTheoQuyTac(o.muc_dich)+'</span><div class="radio"><label><input type="radio" name="dp" value="co" '+(o.ma_dp==='co'?'checked':'')+'> Mã 200</label><label><input type="radio" name="dp" value="co023" '+(o.ma_dp==='co023'?'checked':'')+'> Mã 023</label><label><input type="radio" name="dp" value="khong" '+(o.ma_dp==='khong'?'checked':'')+'> Không hạch toán</label></div>':'<span style="font-size:13px;color:var(--mut)">Hạch toán mã dự phòng 200? <span class="i" tabindex="0" data-tip="Bạn đã dặn: app luôn hỏi, không tự đoán. Có thì thông báo thêm câu đề nghị Kho bạc hạch toán mã dự phòng 200.">i</span></span><div class="radio"><label><input type="radio" name="dp" value="co" '+(o.ma_dp==='co'?'checked':'')+'> Có</label><label><input type="radio" name="dp" value="khong" '+(o.ma_dp==='khong'?'checked':'')+'> Không</label></div>')+'</div>'}
   if(k==='mot'){const x=dmXa(d.ds_xa[0]);
     h+='<label class="f">Xã, phường<input value="'+esc((x?x.ten:d.ds_xa[0]))+'" disabled></label>'+
       '<label class="f">Phòng giao dịch Kho bạc<input id="oPgd" value="'+esc(o.pgd)+'"></label>'+
@@ -562,7 +568,7 @@ function ganSuKienThongTin(){const on=(id,ev,f)=>{const e=$(id);if(e)e.addEventL
   on('#khThem','click',()=>{S.o.khoan.push({ten:'',tien:0,chuong:'509',nganh:'351',nguon:''});veThongTin()})}
 
 function thieuBatBuoc(){const o=S.o,k=S.kind,t=[];
-  if((k==='nhieu'||(k==='mot'&&!(o.ct&&o.ct.length)))&&!o.ma_dp)t.push('chọn Có hoặc Không cho mã dự phòng 200');
+  if((k==='nhieu'||(k==='mot'&&!(o.ct&&o.ct.length)))&&!o.ma_dp)t.push(k==='mot'?'chọn mã dự phòng (200, 023 hoặc không hạch toán)':'chọn Có hoặc Không cho mã dự phòng 200');
   if(k==='nhieu'&&!o.ky)t.push('chọn người ký');
   if(k==='vptu'&&o.khoan.some(x=>!x.nguon))t.push('chọn mã nguồn cho mọi dòng');
   if(k==='nhieu'&&!S.pl.length)t.push('nhập phụ lục chia theo xã');
