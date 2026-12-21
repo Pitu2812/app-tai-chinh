@@ -9,6 +9,7 @@
  *
  * Tài khoản: lần đầu mở link, người mở tạo tài khoản quản trị (tên đăng nhập, mật khẩu).
  * Quản trị thêm, xoá tài khoản khác trong thẻ "Tài khoản". Mật khẩu chỉ lưu dạng băm.
+ * Đăng nhập bằng Google: quản trị gắn Gmail cho tài khoản; vé từ script phụ app-thong-bao/dang-nhap (xem dnGoogle_).
  * Thư mục Drive "APP THONG BAO/thong-bao-luu" tự tạo lần đầu bấm "Lưu vào Drive".
  */
 var TB = {
@@ -33,6 +34,8 @@ function api(q) {
       case 'trangThai': return out_({ ok: true, coTaiKhoan: Object.keys(users_()).length > 0, ver: ver_() });
       case 'taoQuanTri': return out_(taoQuanTri_(o));
       case 'dangNhap': return out_(dangNhap_(o));
+      case 'cauHinhDn': return out_(cauHinhDn_());
+      case 'dnGoogle': return out_(dnGoogle_(o));
     }
     var u = authUser_(o.tok);
     if (!u) return out_({ ok: false, err: 'auth', msg: 'Phiên đăng nhập đã hết, bạn đăng nhập lại nhé.' });
@@ -51,6 +54,7 @@ function api(q) {
       case 'themTaiKhoan': return out_(themTaiKhoan_(o, u));
       case 'xoaTaiKhoan': return out_(xoaTaiKhoan_(o, u));
       case 'doiMatKhau': return out_(doiMatKhau_(o, u));
+      case 'ganGmail': return out_(ganGmail_(o, u));
       default: return out_({ ok: false, msg: 'Không rõ yêu cầu: ' + o.a });
     }
   } catch (e) {
@@ -200,7 +204,60 @@ function dangNhap_(o) {
     Utilities.sleep(600);
     return { ok: false, msg: 'Sai tên đăng nhập hoặc mật khẩu.' };
   }
+  ghiLanVao_(name, 'mật khẩu');
   return { ok: true, tok: token_(name), user: pub_(name, u) };
+}
+function ghiLanVao_(name, cach) {
+  try {
+    var lock = LockService.getScriptLock(); lock.waitLock(5000);
+    try { var us = users_(); if (us[name]) { us[name].vao = Date.now(); us[name].cach = cach; saveUsers_(us); } } finally { lock.releaseLock(); }
+  } catch (e) {}
+}
+
+/* ---------- đăng nhập bằng Google (Gmail) ----------
+ * Script phụ "App Van ban dang nhap" (thư mục app-thong-bao/dang-nhap) chạy dưới quyền người bấm,
+ * chỉ xin quyền xem email, ký vé HMAC bằng KHOA_DN rồi chuyển về link này với ?gdn=<vé>.
+ * KHOA_DN, DN_URL do robot ghi vào tệp khoa-dn.js (từ GitHub secret), hoặc Script Properties DN_KHOA, DN_URL.
+ * App chỉ cho vào khi Gmail đã được quản trị gắn với một tài khoản (ganGmail). */
+function khoaDn_() { return (typeof KHOA_DN !== 'undefined' && KHOA_DN) || PropertiesService.getScriptProperties().getProperty('DN_KHOA') || ''; }
+function dnUrl_() { return (typeof DN_URL !== 'undefined' && DN_URL) || PropertiesService.getScriptProperties().getProperty('DN_URL') || ''; }
+function cauHinhDn_() {
+  var url = khoaDn_() ? dnUrl_() : '', ve = '';
+  try { ve = ScriptApp.getService().getUrl() || ''; } catch (e) {}
+  return { ok: true, url: url, ve: ve };
+}
+function dnGoogle_(o) {
+  var k = khoaDn_();
+  if (!k) return { ok: false, msg: 'App chưa bật đăng nhập bằng Google.' };
+  var p = String(o.ve || '').split('.');
+  if (p.length !== 2) return { ok: false, msg: 'Vé đăng nhập Google không hợp lệ.' };
+  var body;
+  try { body = Utilities.newBlob(Utilities.base64DecodeWebSafe(p[0])).getDataAsString(); } catch (e) { return { ok: false, msg: 'Vé đăng nhập Google không hợp lệ.' }; }
+  var sig = Utilities.base64EncodeWebSafe(Utilities.computeHmacSha256Signature(body, k));
+  if (sig !== p[1]) return { ok: false, msg: 'Vé đăng nhập Google không hợp lệ.' };
+  var b = body.split('|'), email = normName_(b[0]), t = +b[1], nonce = b[2] || '';
+  if (!email || !(t > Date.now() - 10 * 60000) || t > Date.now() + 60000) return { ok: false, msg: 'Vé đăng nhập Google đã hết hạn, bạn bấm Đăng nhập bằng Google lại nhé.' };
+  var c = CacheService.getScriptCache();
+  if (c.get('dn_' + nonce)) return { ok: false, msg: 'Vé này đã dùng rồi, bạn bấm Đăng nhập bằng Google lại nhé.' };
+  c.put('dn_' + nonce, '1', 1200);
+  var us = users_(), name = Object.keys(us).filter(function (n) { return normName_(us[n].gmail) === email; })[0];
+  if (!name) return { ok: false, msg: 'Gmail ' + email + ' chưa được gắn với tài khoản nào. Bạn nhờ quản trị gắn ở mục Tài khoản.' };
+  ghiLanVao_(name, 'Google');
+  return { ok: true, tok: token_(name), user: pub_(name, us[name]) };
+}
+function ganGmail_(o, me) {
+  if (me.role !== 'admin') return { ok: false, msg: 'Chỉ quản trị gắn được Gmail.' };
+  var name = normName_(o.username), g = normName_(o.gmail);
+  if (g && !/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/.test(g)) return { ok: false, msg: 'Gmail chưa đúng dạng, ví dụ ten@gmail.com.' };
+  var lock = LockService.getScriptLock(); lock.waitLock(10000);
+  try {
+    var us = users_();
+    if (!us[name]) return { ok: false, msg: 'Không thấy tài khoản ' + name + '.' };
+    var trung = g && Object.keys(us).filter(function (n) { return n !== name && normName_(us[n].gmail) === g; })[0];
+    if (trung) return { ok: false, msg: 'Gmail này đã gắn cho tài khoản "' + trung + '". Một Gmail chỉ gắn được một tài khoản.' };
+    us[name].gmail = g; saveUsers_(us);
+    return dsTaiKhoan_(me);
+  } finally { lock.releaseLock(); }
 }
 function token_(name) {
   var exp = Date.now() + TB.SESSION_DAYS * 86400000, body = name + '|' + exp;
@@ -220,7 +277,7 @@ function authUser_(tok) {
   var us = users_(), u = us[bits[0]];
   return u ? pub_(bits[0], u) : null;
 }
-function pub_(name, u) { return { username: name, ten: u.ten || name, role: u.role }; }
+function pub_(name, u) { return { username: name, ten: u.ten || name, role: u.role, gmail: u.gmail || '', vao: u.vao || 0, cach: u.cach || '' }; }
 function dsTaiKhoan_(me) {
   if (me.role !== 'admin') return { ok: false, msg: 'Chỉ quản trị xem được danh sách tài khoản.' };
   var us = users_();
@@ -235,8 +292,10 @@ function themTaiKhoan_(o, me) {
   try {
     var us = users_();
     if (us[name]) return { ok: false, msg: 'Tên đăng nhập này đã có.' };
+    var g = normName_(o.gmail);
+    if (g) { var tr = Object.keys(us).filter(function (n) { return normName_(us[n].gmail) === g; })[0]; if (tr) return { ok: false, msg: 'Gmail này đã gắn cho tài khoản "' + tr + '". Một Gmail chỉ gắn được một tài khoản.' }; }
     var salt = Utilities.getUuid();
-    us[name] = { salt: salt, hash: hash_(o.password, salt), role: o.role === 'admin' ? 'admin' : 'user', ten: String(o.ten || name).slice(0, 60), tao: Date.now() };
+    us[name] = { salt: salt, hash: hash_(o.password, salt), role: o.role === 'admin' ? 'admin' : 'user', ten: String(o.ten || name).slice(0, 60), tao: Date.now(), gmail: g };
     saveUsers_(us);
     return dsTaiKhoan_(me);
   } finally { lock.releaseLock(); }
