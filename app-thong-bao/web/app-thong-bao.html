@@ -1119,7 +1119,9 @@ async function taiDmChung(){let r=null;try{r=await api({a:'dmChung'})}catch(e){}
   const loc=k=>{try{return JSON.parse(ls('dm_'+k)||'null')}catch(e){return null}};
   S.dmDp=(r&&r.ok&&r.dp)||loc('dp')||DP_MAC_DINH.map(x=>Object.assign({},x));
   S.dmNguon=(r&&r.ok&&r.nguon)||loc('nguon')||NGUON_MAC_DINH.map(x=>Object.assign({},x));
-  S.dmPp=(r&&r.ok&&r.pp)||loc('pp')||{}}
+  S.dmPp=(r&&r.ok&&r.pp)||loc('pp')||{};
+  /* phó phòng NS phụ trách có sẵn trong danh mục (H gửi 21/12: 12 xã của Trịnh Thị Ánh Tuyết); quản trị sửa ở Danh mục thì bản sửa được ưu tiên */
+  ((S.mau&&S.mau.danhMuc)||[]).forEach(x=>{const k=xaKey(x.ten);if(x.pp&&!(k in S.dmPp))S.dmPp[k]=x.pp})}
 async function luuDm(loai){const ds=loai==='dp'?S.dmDp:loai==='nguon'?S.dmNguon:S.dmPp;ls('dm_'+loai,JSON.stringify(ds));let ok=false,msg='';
   try{const r=await api({a:'luuDmChung',loai,ds});ok=r&&r.ok;msg=r&&r.msg}catch(e){msg=e.message||String(e)}
   toast(ok?'Đã lưu danh mục cho mọi tài khoản.':'Đã lưu trên máy này'+(msg?' ('+msg+')':'')+'.');if(S.Ds.length){veThongTin();capNhat()}}
@@ -1192,7 +1194,7 @@ function veTabmis(){const c=$('#cTabmis'),L=dsTabmis();c.classList.toggle('hide'
   h+=loiU.length?'<div class="msg warn" style="margin-top:8px">'+loiU.join('<br>')+'</div>':'<div class="msg ok" style="margin-top:8px">'+(nhieu?L.length+' phiếu, cộng '+fmt(tong)+' đồng, khớp phụ lục. ':'Cộng các dòng của xã '+fmt(tong)+' đồng, khớp số tiền thông báo. ')+'Đoạn cuối chuỗi của xã là mã dự phòng.</div>';
   const x0=L[0].x||{},canChon=L.some(r=>r.G.some(g=>!g.ng))||!!o.tmNguon;
   if(canChon)h+='<div class="f2" style="margin-top:10px"><label class="f">Nguồn tỉnh (khi quyết định không ghi rõ nguồn)<select id="tmNguon"><option value="">-- chọn --</option>'+(S.dmNguon||NGUON_MAC_DINH).filter(e=>e.chuoi).map(e=>'<option'+(e.ten===o.tmNguon?' selected':'')+'>'+esc(e.ten)+'</option>').join('')+'</select></label><span></span></div>';
-  h+='<div class="fields" style="margin-top:10px"><label class="f">Số thứ tự cuối tên bút toán'+(nhieu?' (phiếu đầu, các phiếu sau tăng dần)':'')+'<input id="tmStt" value="'+esc(o.tmStt||'01')+'"></label><label class="f">Số Giao dịch/ID (để trống nếu chưa có)<input id="tmId" value="'+esc(o.tmId||'')+'"></label><label class="f">Lãnh đạo Phòng Ngân sách ký<input id="tmLd" value="'+esc(o.tmLd||(!nhieu&&(S.dmPp||{})[xaKey(x0.ten||'')])||LD_PNS_MAC_DINH)+'"></label></div>'+
+  h+='<div class="fields" style="margin-top:10px"><label class="f">Số thứ tự cuối tên bút toán'+(nhieu?' (phiếu đầu, các phiếu sau tăng dần)':'')+'<input id="tmStt" value="'+esc(o.tmStt||'01')+'"></label><label class="f">Số Giao dịch/ID (để trống nếu chưa có)<input id="tmId" value="'+esc(o.tmId||'')+'"></label><label class="f">Lãnh đạo Phòng Ngân sách ký<input id="tmLd" value="'+esc(o.tmLd||LD_PNS_MAC_DINH)+'"></label></div>'+
     '<div class="row" style="margin-top:10px"><span style="font-size:14px;color:var(--mut)">'+(nhieu?L.length+' phiếu, mỗi xã một phiếu, PGĐ ký theo PGĐ phụ trách từng xã':'Tên bút toán: <b id="tmBt" style="color:var(--tx)">'+esc(butToan(L[0].G))+'</b> · PGĐ ký: '+esc(o.ky||x0.ky))+'</span><span style="flex:1"></span><button class="btn" id="btnTabmis"'+(loiU.length?' disabled':'')+'>'+(nhieu?'Xuất '+L.length+' phiếu TABMIS (.zip)':'Xuất phiếu TABMIS')+'</button></div><div id="tmMsg"></div>';
   $('#tabmisBody').innerHTML=h;
   [['#tmStt','tmStt'],['#tmId','tmId'],['#tmLd','tmLd'],['#tmNguon','tmNguon']].forEach(([id,k])=>{if($(id))$(id).onchange=e=>{o[k]=e.target.value.trim();henLuuNhap();veTabmis()}});
@@ -1213,7 +1215,7 @@ async function xuatTabmis(r,i){r=r||nhomTabmis();i=i||0;if(!r)throw new Error('P
   const mauNg=R[2],mauCon=R[3];R.slice(2).forEach(r=>r.remove());
   G.forEach(g=>{const rn=mauNg.cloneNode(true),cn=tcs(rn);oc(cn[0],g.ng.ten);oc(cn[1],g.ng.chuoi);oc(cn[2],fmt(g.tien));tb.appendChild(rn);
     g.con.forEach(c=>{const rc=mauCon.cloneNode(true),cc=tcs(rc);oc(cc[0],'');oc(cc[1],chuoiXa(x,c.dp));oc(cc[2],fmt(c.tien));tb.appendChild(rc)})});
-  const ld=ps().find(p=>ptext(p).trim()===LD_PNS_MAC_DINH);if(ld)setText(ld,o.tmLd||(S.dmPp||{})[xaKey(x.ten)]||LD_PNS_MAC_DINH);
+  const ld=ps().find(p=>ptext(p).trim()===LD_PNS_MAC_DINH);if(ld)setText(ld,o.tmLd||LD_PNS_MAC_DINH);
   const pgd=ps().find(p=>ptext(p).trim()==='Trần Văn Vũ');if(pgd)setText(pgd,S.kind==='nhieu'?(x.ky||o.ky):(o.ky||x.ky));
   return dongGoi(m)}
 
