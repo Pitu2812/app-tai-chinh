@@ -1,5 +1,5 @@
 /**
- * APP THÔNG BÁO · script riêng của tài khoản takikj02
+ * APP VĂN BẢN (trước là App Thông báo) · script riêng của tài khoản takikj02
  * Đưa quyết định UBND tỉnh (PDF hoặc Word) vào, app soạn thông báo của Sở Tài chính theo mẫu,
  * cho xem trước, sửa trực tiếp, xuất Word (tải về máy) và chỉ lưu Drive khi bấm "Lưu vào Drive".
  *
@@ -18,7 +18,7 @@ var TB = {
 
 function doGet() {
   return HtmlService.createHtmlOutputFromFile('app-thong-bao')
-    .setTitle('App Thông báo')
+    .setTitle('App Văn bản')
     .addMetaTag('viewport', 'width=device-width, initial-scale=1')
     .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.DEFAULT);
 }
@@ -39,6 +39,8 @@ function api(q) {
       case 'me': return out_({ ok: true, user: u, ver: ver_() });
       case 'mau': return out_(mau_());
       case 'luu': return out_(luu_(o, u));
+      case 'quyTac': return out_(quyTac_());
+      case 'luuQuyTac': return out_(luuQuyTac_(o, u));
       case 'dsTaiKhoan': return out_(dsTaiKhoan_(u));
       case 'themTaiKhoan': return out_(themTaiKhoan_(o, u));
       case 'xoaTaiKhoan': return out_(xoaTaiKhoan_(o, u));
@@ -54,6 +56,23 @@ function api(q) {
 function mau_() {
   if (typeof MAU_DATA === 'undefined') return { ok: false, msg: 'Thiếu tệp mẫu trong dự án script (mau-data.js).' };
   return { ok: true, files: MAU_DATA.files, danhMuc: MAU_DATA.danhMuc, ngayMau: MAU_DATA.ngay };
+}
+
+/* ---------- nguyên tắc kiểm tra do người dùng tự thêm (App Văn bản, KK37 21/12/2026) ----------
+   Lưu một chuỗi JSON trong Script Properties (khóa QUY_TAC). Mọi tài khoản đọc được; chỉ quản trị sửa. */
+function quyTac_() {
+  var t = PropertiesService.getScriptProperties().getProperty('QUY_TAC');
+  var ds = null;
+  try { ds = t ? JSON.parse(t) : null; } catch (e) { ds = null; }
+  return { ok: true, ds: ds };
+}
+function luuQuyTac_(o, me) {
+  if (me.role !== 'admin') return { ok: false, msg: 'Chỉ quản trị sửa được nguyên tắc kiểm tra.' };
+  if (!Array.isArray(o.ds)) return { ok: false, msg: 'Danh sách nguyên tắc không hợp lệ.' };
+  var t = JSON.stringify(o.ds.slice(0, 300));
+  if (t.length > 8500) return { ok: false, msg: 'Danh sách nguyên tắc quá dài, bạn bớt vài nguyên tắc nhé.' };
+  PropertiesService.getScriptProperties().setProperty('QUY_TAC', t);
+  return { ok: true };
 }
 
 /* ---------- lưu vào Drive: chỉ khi người dùng bấm ---------- */
