@@ -401,6 +401,34 @@ function setText(p,t){const d=p.ownerDocument;
   rs.slice(1).forEach(r=>r.remove())}
 function replInPara(p,a,b){for(const t of Array.from(p.getElementsByTagNameNS(W,'t')))if(t.textContent.includes(a)){t.textContent=t.textContent.split(a).join(b);return true}return false}
 async function moMau(name){const zip=await JSZip.loadAsync(b64ToBuf(S.mau.files[name]));const xml=await zip.file('word/document.xml').async('string');return {zip,doc:new DOMParser().parseFromString(xml,'application/xml')}}
+
+/* thể thức H chốt 21/12/2026 (qua KK16), áp dụng cả 3 mẫu:
+   thân từ căn cứ đầu đến đoạn "./.": canh đều, thụt đầu dòng 1 cm, cách đoạn 6/6 pt, dòng 1,15;
+   "X đồng" in đậm, "(bằng chữ)" in nghiêng; header 1 cm, footer 0,5 cm; các dòng dưới "Nơi nhận:" cỡ 11 */
+const PPR_TT=['pStyle','keepNext','keepLines','pageBreakBefore','framePr','widowControl','numPr','suppressLineNumbers','pBdr','shd','tabs','suppressAutoHyphens','kinsoku','wordWrap','overflowPunct','topLinePunct','autoSpaceDE','autoSpaceDN','bidi','adjustRightInd','snapToGrid','spacing','ind','contextualSpacing','mirrorIndents','suppressOverlap','jc','textDirection','textAlignment','textboxTightWrap','outlineLvl','divId','cnfStyle','rPr','sectPr','pPrChange'];
+const RPR_TT=['rStyle','rFonts','b','bCs','i','iCs','caps','smallCaps','strike','dstrike','outline','shadow','emboss','imprint','noProof','snapToGrid','vanish','webHidden','color','spacing','w','kern','position','sz','szCs','highlight','u','effect','bdr','shd','fitText','vertAlign','rtl','cs','em','lang','eastAsianLayout','specVanish','oMath'];
+function conW(el,name,order,attrs){let e=kids(el,name)[0];if(!e){e=el.ownerDocument.createElementNS(W,'w:'+name);const sau=order.slice(order.indexOf(name)+1),ref=Array.from(el.childNodes).find(c=>c.nodeType===1&&sau.includes(c.localName));el.insertBefore(e,ref||null)}
+  for(const k in (attrs||{}))e.setAttributeNS(W,'w:'+k,attrs[k]);return e}
+function pPrW(p){let x=kids(p,'pPr')[0];if(!x){x=p.ownerDocument.createElementNS(W,'w:pPr');p.insertBefore(x,p.firstChild)}return x}
+function rPrW(r){let x=kids(r,'rPr')[0];if(!x){x=r.ownerDocument.createElementNS(W,'w:rPr');r.insertBefore(x,r.firstChild)}return x}
+function coCo(rp,n){const e=rp&&kids(rp,n)[0];return !!e&&!['0','false'].includes(e.getAttributeNS(W,'val')||'')}
+function tachTien(p){const t=ptext(p),mm=t.match(/(\d{1,3}(?:\.\d{3})+ đồng) (\([^()]*\))/);if(!mm)return;
+  const r0=kids(p,'r')[0];if(!r0)return;const goc=kids(r0,'rPr')[0],d=p.ownerDocument;
+  const mk=(txt,kieu)=>{const r=d.createElementNS(W,'w:r');if(goc)r.appendChild(goc.cloneNode(true));const rp=rPrW(r);
+    ['b','bCs','i','iCs'].forEach(n=>kids(rp,n).forEach(x=>x.remove()));if(kieu==='b'){conW(rp,'b',RPR_TT);conW(rp,'bCs',RPR_TT)}if(kieu==='i'){conW(rp,'i',RPR_TT);conW(rp,'iCs',RPR_TT)}
+    const tt=d.createElementNS(W,'w:t');tt.setAttributeNS('http://www.w3.org/XML/1998/namespace','xml:space','preserve');tt.textContent=txt;r.appendChild(tt);return r};
+  const i=mm.index,ds=[[t.slice(0,i),''],[mm[1],'b'],[' ',''],[mm[2],'i'],[t.slice(i+mm[0].length),'']].filter(x=>x[0]);
+  kids(p,'r').forEach(r=>r.remove());ds.forEach(([x,k])=>p.appendChild(mk(x,k)))}
+function apTheThuc(m){const doc=m.doc,P=paras(doc);
+  const dau=P.findIndex(p=>/^Căn cứ/.test(ptext(p).trim())),cuoi=P.findIndex((p,i)=>i>=dau&&/\.\/\.\s*$/.test(ptext(p)));
+  if(dau>=0&&cuoi>=dau)P.slice(dau,cuoi+1).forEach(p=>{const pp=pPrW(p),jc=kids(pp,'jc')[0],giua=jc&&jc.getAttributeNS(W,'val')==='center';
+    conW(pp,'spacing',PPR_TT,{before:'120',after:'120',line:'276',lineRule:'auto'});
+    if(!giua){const ind=conW(pp,'ind',PPR_TT,{left:'0',right:'0',firstLine:'567'});ind.removeAttributeNS(W,'hanging');conW(pp,'jc',PPR_TT,{val:'both'})}});
+  for(const [el,k] of (m.KEY||new Map()))if(k==='tien')tachTien(el);
+  for(const t of doc.getElementsByTagNameNS(W,'tc')){const ps=tcParas(t),i=ps.findIndex(p=>/^Nơi nhận/.test(ptext(p).trim()));if(i<0)continue;
+    ps.slice(i+1).forEach(p=>{[pPrW(p)].concat(kids(p,'r')).forEach(x=>{const rp=x.localName==='pPr'?conW(x,'rPr',PPR_TT):rPrW(x);conW(rp,'sz',RPR_TT,{val:'22'});conW(rp,'szCs',RPR_TT,{val:'22'})})})}
+  for(const g of doc.getElementsByTagNameNS(W,'pgMar')){g.setAttributeNS(W,'w:header','567');g.setAttributeNS(W,'w:footer','284')}
+  return m}
 async function dongGoi(m){m.zip.file('word/document.xml',new XMLSerializer().serializeToString(m.doc));return m.zip.generateAsync({type:'blob',mimeType:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'})}
 function noiNhan(doc,nn,ky,KEY){const t=tables(doc),last=t[t.length-1],c=tcs(trs(last)[0]),ps=tcParas(c[0]),tpl=ps[1];
   ps.slice(1).forEach(p=>p.remove());let anchor=ps[0];
@@ -535,7 +563,10 @@ function bangKiem(k){return '<div class="msg '+(k.nBad?'bad':k.nWarn?'warn':'ok'
 
 /* =================== xem trước A4 =================== */
 function rPrOf(p){const r=kids(p,'r')[0];return r?kids(r,'rPr')[0]:null}
+function runHtml(p,t){const rs=kids(p,'r');if(rs.length<2||!rs.some(r=>coCo(kids(r,'rPr')[0],'b')||coCo(kids(r,'rPr')[0],'i')))return esc(t);
+  return rs.map(r=>{const rp=kids(r,'rPr')[0];return '<span style="font-weight:'+(coCo(rp,'b')?700:400)+';font-style:'+(coCo(rp,'i')?'italic':'normal')+'">'+esc(ptext(r))+'</span>'}).join('')}
 function pStyle(p){const pPr=kids(p,'pPr')[0],st=[];
+  if(pPr){const sp=kids(pPr,'spacing')[0];if(sp){const b=sp.getAttributeNS(W,'before'),a=sp.getAttributeNS(W,'after'),l=sp.getAttributeNS(W,'line');if(b)st.push('margin-top:'+(+b/20)+'pt');if(a)st.push('margin-bottom:'+(+a/20)+'pt');if(l&&(sp.getAttributeNS(W,'lineRule')||'auto')==='auto')st.push('line-height:'+(+l/240).toFixed(2))}}
   if(pPr){const jc=kids(pPr,'jc')[0];if(jc){const v=jc.getAttributeNS(W,'val');st.push('text-align:'+({both:'justify',center:'center',right:'right'}[v]||'left'))}
     const ind=kids(pPr,'ind')[0];if(ind){const f=ind.getAttributeNS(W,'firstLine');if(f)st.push('text-indent:'+(+f/20)+'pt');const l=ind.getAttributeNS(W,'left');if(l)st.push('margin-left:'+(+l/20)+'pt')}}
   const rp=rPrOf(p);if(rp){if(kids(rp,'b').length&&kids(rp,'b')[0].getAttributeNS(W,'val')!=='0')st.push('font-weight:700');if(kids(rp,'i').length&&kids(rp,'i')[0].getAttributeNS(W,'val')!=='0')st.push('font-style:italic');
@@ -543,7 +574,7 @@ function pStyle(p){const pPr=kids(p,'pPr')[0],st=[];
   return st.join(';')}
 function renderDoc(m,edits){const out=[];
   const pHtml=p=>{const k=m.KEY.get(p),t=ptext(p);
-    if(k)return '<p style="'+pStyle(p)+'" contenteditable="true" data-k="'+k+'" class="'+(edits[k]!=null?'edited':'')+'">'+esc(t)+'</p>';
+    if(k)return '<p style="'+pStyle(p)+'" contenteditable="true" data-k="'+k+'" class="'+(edits[k]!=null?'edited':'')+'">'+runHtml(p,t)+'</p>';
     return '<p style="'+pStyle(p)+'">'+(t.trim()?esc(t).replace(/\t/g,'&emsp;&emsp;'):'&nbsp;')+'</p>'};
   const tHtml=t=>{const bd=[...t.getElementsByTagNameNS(W,'tcBorders'),...t.getElementsByTagNameNS(W,'tblBorders')].some(b=>Array.from(b.childNodes).some(x=>x.nodeType===1&&!['none','nil',''].includes(x.getAttributeNS(W,'val')||'')));
     return '<table class="'+(bd?'bd':'')+'">'+trs(t).map(r=>'<tr>'+tcs(r).map(c=>{const tp=kids(c,'tcPr')[0],gs=tp?kids(tp,'gridSpan')[0]:null,vm=tp?kids(tp,'vMerge')[0]:null;
@@ -657,9 +688,9 @@ function thieuBatBuoc(){const o=S.o,k=S.kind,t=[];
   return t}
 function apEdits(T){const X=Object.assign({},T);for(const k in S.edits){const m=k.match(/^(nn|kg|ct)(\d+)$/);if(m&&X[m[1]]){X[m[1]]=X[m[1]].slice();X[m[1]][+m[2]]=S.edits[k]}else X[k]=S.edits[k]}return X}
 async function taoBan(){const o=S.o,k=S.kind;let T;
-  if(k==='mot'){T=apEdits(textMotXa(S.Ds[0],o));return {T,m:await wordMotXa(T,o)}}
-  if(k==='nhieu'){T=apEdits(textNhieuXa(S.Ds[0],o));return {T,m:await wordNhieuXa(T,o)}}
-  T=apEdits(textVptu(S.Ds,o));return {T,m:await wordVptu(T,o)}}
+  if(k==='mot'){T=apEdits(textMotXa(S.Ds[0],o));return {T,m:apTheThuc(await wordMotXa(T,o))}}
+  if(k==='nhieu'){T=apEdits(textNhieuXa(S.Ds[0],o));return {T,m:apTheThuc(await wordNhieuXa(T,o))}}
+  T=apEdits(textVptu(S.Ds,o));return {T,m:apTheThuc(await wordVptu(T,o))}}
 let capNhatDang=null;
 async function capNhat(){if(!S.Ds.length)return;const my={};capNhatDang=my;
   try{const r=await taoBan();if(capNhatDang!==my)return;S.T=r.T;S.m=r.m;
