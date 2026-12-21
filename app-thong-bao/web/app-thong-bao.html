@@ -327,7 +327,7 @@ function noiNhan(doc,nn,ky,KEY){const t=tables(doc),last=t[t.length-1],c=tcs(trs
   const kp=tcParas(c[1]).filter(p=>ptext(p).trim()).pop();setText(kp,ky);KEY.set(kp,'ky')}
 
 /* =================== soạn nội dung theo từng khuôn =================== */
-const PGD7=['Hồ Quốc Công','Hồng Lê Minh Nguyệt','Lê Thị Hồng Gấm','Đặng Đình Toàn','Nguyễn Kiên Cường','Nguyễn Tấn Quí','Trần Văn Vũ'];
+const PGD7=['Hồ Quốc Công','Hồng Lê Minh Nguyệt','Lê Thị Hồng Gấm','Lê Xuân Khang','Nguyễn Kiên Cường','Nguyễn Tấn Quí','Trần Văn Vũ'];
 const CC_TT133='Căn cứ Thông tư số 133/2025/TT-BTC ngày 24/12/2025 của Bộ trưởng Bộ Tài chính quy định về tổ chức thực hiện dự toán ngân sách nhà nước năm 2026;';
 const pgdBody=p=>p.split('Phòng Giao dịch').join('Phòng giao dịch');
 function dmXa(ten){return S.dmIdx[xaKey(ten)]||null}
