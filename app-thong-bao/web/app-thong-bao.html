@@ -276,6 +276,11 @@ body.gd3 table.t tbody tr:hover td{background:#eef5ff}
 body.gd3 table.t td.num{font-variant-numeric:tabular-nums}
 body.gd3 .ktBox{border-color:#cfd8e3;border-left:4px solid var(--ac);border-radius:0 8px 8px 0}
 body.gd3 #cTabmis table.t td:nth-child(2){font-family:ui-monospace,Consolas,monospace}
+.hsTrung{margin-bottom:10px}
+#hsList .item.trung{border-color:#f0b45a;background:#fffaf2;border-left:4px solid #e08a1e}
+#hsList .item.trung:not(.cuoi){border-bottom-left-radius:0;border-bottom-right-radius:0}
+#hsList .item.trung:not(.dau){margin-top:-7px;border-top-left-radius:0;border-top-right-radius:0;border-top:1px dashed #f0b45a}
+.hsXuat{color:#1f7a4d}.hsXuat.nhap{color:#9a5b12}
 .gdTog{display:flex;align-items:center;gap:6px;font-size:12.5px;cursor:pointer}
 .viecBar{background:#fff;border:1px solid #cfd8e3;border-radius:8px;margin-bottom:14px;overflow:hidden}
 .vbHead{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:9px 14px;background:#eef3f9;border-bottom:1px solid #cfd8e3;font-size:14px}.vbHead .sp{flex:1}.vbHead .mut{color:var(--mut);font-size:13px}
@@ -1180,8 +1185,25 @@ function veHome(){const ds=dsNhap(),q=boDau($('#qAll').value||''),nhap=ds.filter
   let h='';if(q&&S.mau){const xs=S.mau.danhMuc.filter(x=>boDau(x.ten+' | '+x.ky+' | '+x.pgd).includes(q)).slice(0,6);
     if(xs.length)h='<h3 style="font-size:14px;margin:14px 0 6px">Trong danh mục xã, phường</h3><div class="scroll"><table class="t"><thead><tr><th>Xã, phường</th><th>Phòng giao dịch Kho bạc</th><th>PGĐ ký</th></tr></thead><tbody>'+xs.map(x=>'<tr><td>'+esc(x.ten)+'</td><td>'+esc(x.pgd)+'</td><td>'+esc(x.ky)+'</td></tr>').join('')+'</tbody></table></div>'}
   $('#homeXa').innerHTML=h}
-function veHoSo(){const q=boDau($('#hsQ').value||''),tt=$('#hsTt').value;
-  veDs(dsNhap().filter(r=>khop(r,q)&&(!tt||(tt==='xuat')===!!r.xuat)),$('#hsList'),'Chưa có bản nào.')}
+/* Hồ sơ: bản trùng quyết định thì cảnh báo và xếp liền nhau để so thời gian xuất (H 22/12) */
+function nhomTrung(arr){const cha=arr.map((_,i)=>i),f=i=>cha[i]===i?i:(cha[i]=f(cha[i])),theoSo={};
+  arr.forEach((r,i)=>(r.Ds||[]).forEach(d=>{const k=String(d.so);if(theoSo[k]===undefined)theoSo[k]=i;else cha[f(i)]=f(theoSo[k])}));
+  const g={};arr.forEach((r,i)=>{(g[f(i)]=g[f(i)]||[]).push(r)});return Object.values(g)}
+function veHoSo(){const q=boDau($('#hsQ').value||''),tt=$('#hsTt').value,el=$('#hsList');
+  const tat=dsNhap(),G=nhomTrung(tat),trung=G.filter(g=>g.length>1),idTrung=new Set([].concat(...trung.map(g=>g.map(r=>r.id))));
+  const loc=tat.filter(r=>khop(r,q)&&(!tt||(tt==='xuat')===!!r.xuat));
+  if(!trung.length){veDs(loc,el,'Chưa có bản nào.');return}
+  /* xếp: mỗi nhóm trùng đứng liền nhau, ở vị trí bản mới nhất của nhóm */
+  const thoi=r=>r.xuat||r.t||0,thuTu=[];const daXep=new Set();
+  loc.forEach(r=>{if(daXep.has(r.id))return;const g=G.find(g=>g.some(x=>x.id===r.id));if(g.length>1){g.slice().sort((a,b)=>thoi(b)-thoi(a)).forEach(x=>{if(!daXep.has(x.id)&&loc.includes(x)){thuTu.push(x);daXep.add(x.id)}})}else{thuTu.push(r);daXep.add(r.id)}});
+  const soCua=g=>[...new Set([].concat(...g.map(r=>(r.Ds||[]).map(d=>String(d.so)))).filter(so=>g.filter(r=>(r.Ds||[]).some(d=>String(d.so)===so)).length>1))];
+  const canh='<div class="msg warn hsTrung"><b>Có '+trung.length+' quyết định đang có nhiều bản:</b> '+trung.map(g=>'QĐ '+esc(soCua(g).join(', '))+' ('+g.length+' bản: '+g.slice().sort((a,b)=>thoi(b)-thoi(a)).map(r=>(r.xuat?'xuất '+esc(gio(r.xuat)):'nháp lưu '+esc(gio(r.t)))).join('; ')+')').join(' · ')+'. Các bản trùng được xếp liền nhau, viền cam, bạn xem thời gian xuất rồi xoá bản thừa.</div>';
+  veDs(thuTu,el,'Chưa có bản nào.');el.insertAdjacentHTML('afterbegin',canh);
+  /* viền cam bao các bản trùng liền nhau */
+  el.querySelectorAll('.item').forEach(it=>{if(!idTrung.has(it.dataset.id))return;it.classList.add('trung');const r=tat.find(x=>x.id===it.dataset.id),sub=it.querySelector('.sub');
+    if(r&&sub)sub.innerHTML=(r.xuat?'<b class="hsXuat">Xuất lúc '+esc(gio(r.xuat))+'</b>':'<b class="hsXuat nhap">Chưa xuất</b>')+' · lưu lúc '+esc(gio(r.t))+(r.names&&r.names.length?' · '+esc(r.names.join(', ')):'')});
+  const its=[...el.querySelectorAll('.item')];its.forEach((it,i)=>{if(!it.classList.contains('trung'))return;const g=G.find(g=>g.some(x=>x.id===it.dataset.id)),cung=x=>x&&x.classList.contains('trung')&&g.some(y=>y.id===x.dataset.id);
+    if(!cung(its[i-1]))it.classList.add('dau');if(!cung(its[i+1]))it.classList.add('cuoi')})}
 $('#hsQ').addEventListener('input',veHoSo);$('#hsTt').addEventListener('change',veHoSo);
 $('#qAll').addEventListener('input',()=>{const cur=ls('the');if(cur!=='home')go('home');else veHome()});
 
