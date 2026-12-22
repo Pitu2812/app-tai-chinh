@@ -248,7 +248,14 @@ table.t input.pp{min-width:170px}
 body.gd3 .dtcRow input#oNnTen{border-color:#e3e9f1;background:#f9fbfd;border-radius:4px}
 /* ===== giao diện đề xuất vòng 3 (body.gd3, thử trước khi H duyệt) ===== */
 body.gd3 .mainCol main{max-width:none;padding:14px 22px}
-@media (min-width:1400px){body.gd3 .soanGrid.duo{grid-template-columns:minmax(560px,1fr) minmax(620px,1fr);gap:18px}body.gd3 .soanGrid.duo .a4{zoom:var(--z,.78)}}
+@media (min-width:1400px){body.gd3 .soanGrid.duo{grid-template-columns:var(--gcot,minmax(0,1fr) 18px minmax(0,1fr));gap:0}
+body.gd3 .soanGrid.duo .keo{display:block}body.gd3 .soanGrid.duo:has(#cPrev.hide) .keo{display:none}}
+.keo{display:none;align-self:stretch;cursor:col-resize;position:relative;touch-action:none;user-select:none}
+.keo::before{content:"";position:absolute;left:8px;top:0;bottom:0;width:2px;border-radius:2px;background:transparent;transition:background .15s}
+.keo::after{content:"";position:sticky;top:45vh;display:block;margin:40vh auto 0;width:6px;height:44px;border-radius:4px;background:#c6d2e0}
+.keo:hover::before,.keo.dang::before{background:var(--ac)}.keo:hover::after,.keo.dang::after{background:var(--ac)}
+body.keoCot,body.keoCot *{cursor:col-resize!important;user-select:none!important}
+@media (min-width:1400px){body.gd3 .soanGrid.duo .a4{zoom:var(--z,.78)}}
 body.gd3 .card{border-radius:8px;border-color:#cfd8e3;box-shadow:0 1px 2px rgba(15,39,66,.05)}
 body.gd3 .card>h2{background:#eef3f9;margin:-18px -20px 14px;padding:12px 20px;border-bottom:1px solid #cfd8e3;border-radius:8px 8px 0 0;font-size:17px;font-weight:700;letter-spacing:-.005em}
 body.gd3 #infoBody .f3,body.gd3 #infoBody .f2{gap:0;margin-top:0;border:1px solid #cfd8e3;border-top:0}
@@ -373,6 +380,7 @@ table.kKq [data-kmo]{white-space:nowrap}
     <div id="infoGon"></div>
     <details id="infoDay"><summary>Xem đầy đủ thông tin app đọc được</summary><div id="infoBody"></div></details>
   </div>
+  <div class="keo" id="keoCot" title="Kéo qua lại để đổi độ rộng hai khung. Bấm đúp để về chia đôi." role="separator" aria-orientation="vertical"></div>
   <div class="card hide" id="cPrev">
     <h2><span class="step">4</span> Xem trước, sửa trực tiếp <span class="i" tabindex="0" data-tip="Bấm vào đoạn có viền xanh để sửa chữ ngay trên trang. Đoạn đã sửa tay tô vàng. Xuất Word chỉ tải về máy. Lưu vào Drive chỉ lưu khi bạn bấm nút đó.">i</span></h2>
     <div id="checkBox"></div>
@@ -1228,6 +1236,16 @@ function moKiem(){const d=$('#checkBox details');if(d)d.open=true;$('#checkBox')
 $('#btnSave').onclick=()=>luuNhap(false);
 $('#btnCheck').onclick=moKiem;
 $('#btnDuo').onclick=()=>{const g=$('#soanGrid'),on=!g.classList.contains('duo');g.classList.toggle('duo',on);ls('duo',on?'1':'0');$('#btnDuo').textContent=on?'Xem xếp dọc':'Xem song song';if(on&&innerWidth<1400)toast('Màn hình cần rộng từ 1400 điểm ảnh mới xếp song song được.')};
+/* kéo qua lại giữa khung Rà soát và khung Xem trước; trang A4 tự thu phóng theo khung, tệp xuất không đổi (H 22/12) */
+(function(){const g=$('#soanGrid'),k=$('#keoCot');
+  const dat=p=>{p=Math.max(.2,Math.min(.75,p));g.style.setProperty('--gcot','minmax(0,'+p.toFixed(4)+'fr) 18px minmax(0,'+(1-p).toFixed(4)+'fr)');return p};
+  const luu=+ls('cot');if(luu>0&&luu<1)dat(luu);
+  k.addEventListener('pointerdown',e=>{e.preventDefault();k.setPointerCapture(e.pointerId);k.classList.add('dang');document.body.classList.add('keoCot');
+    const r=g.getBoundingClientRect(),W=r.width-18;let p=null,hen=0;
+    const mv=ev=>{const x=ev.clientX-r.left-9,min=360,max=W-420;p=dat(Math.max(min,Math.min(max,x))/W);if(!hen)hen=requestAnimationFrame(()=>{hen=0;ls('z','fit');fitA4()})};
+    const up=()=>{k.removeEventListener('pointermove',mv);k.removeEventListener('pointerup',up);k.removeEventListener('pointercancel',up);k.classList.remove('dang');document.body.classList.remove('keoCot');if(p!=null)ls('cot',p.toFixed(4));ls('z','fit');fitA4()};
+    k.addEventListener('pointermove',mv);k.addEventListener('pointerup',up);k.addEventListener('pointercancel',up)});
+  k.addEventListener('dblclick',()=>{g.style.removeProperty('--gcot');ls('cot','');ls('z','fit');fitA4()})})();
 if(ls('duo')!=='0'){$('#soanGrid').classList.add('duo');$('#btnDuo').textContent='Xem xếp dọc'}/* H 21/12: xem song song là mặc định; màn hình hẹp hơn 1400 điểm ảnh tự xếp dọc */
 document.addEventListener('keydown',e=>{if(!(e.ctrlKey||e.metaKey))return;
   if(e.key==='s'||e.key==='S'){if(S.Ds.length){e.preventDefault();luuNhap(false)}}
