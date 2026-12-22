@@ -54,6 +54,9 @@ function api(q) {
       case 'soGhi': return out_(soGhi_(o, u));
       case 'soSua': return out_(soSua_(o, u));
       case 'soXoa': return out_(soXoa_(o, u));
+      case 'tc': return out_(tc_(o, u));
+      case 'bcTrang': return out_(bcTrang_(u));
+      case 'datQuyenBc': return out_(datQuyenBc_(o, u));
       case 'dsTaiKhoan': return out_(dsTaiKhoan_(u));
       case 'themTaiKhoan': return out_(themTaiKhoan_(o, u));
       case 'xoaTaiKhoan': return out_(xoaTaiKhoan_(o, u));
@@ -206,6 +209,169 @@ function soXoa_(o, u) {
   } finally { lock.releaseLock(); }
 }
 
+/* ---------- Báo cáo thu chi hàng ngày (KK37, H duyệt 20:03 21/12 và 07:14 22/12/2026) ----------
+   Trang là nguyên trang app tài chính (bc-web.js, sinh bằng bao-cao/build-bc.py), chạy trong khung của App Văn bản.
+   Mọi lệnh máy chủ của trang đó đi qua lệnh 'tc' dưới đây: kiểm tài khoản App Văn bản và quyền Báo cáo thu chi,
+   rồi đọc ghi CÙNG Google Sheet "APP TAI CHINH - DU LIEU" (trang kv, log) và kho tệp Drive của app tài chính.
+   Không chép dữ liệu, không sửa app tài chính. Quyền: quản trị luôn đủ; người khác lap (lập), xem (chỉ xem), khong. */
+var ATC = { SS_NAME: 'APP TAI CHINH - DU LIEU', CHUNK: 45000, LOG_KEEP: 2000 };
+function bcQuyen_(u) { return u.role === 'admin' ? 'lap' : (u.bc || 'khong'); }
+function atcSs_() {
+  var p = PropertiesService.getScriptProperties(), id = p.getProperty('ATC_SS_ID');
+  if (id) try { return SpreadsheetApp.openById(id); } catch (e) {}
+  var it = DriveApp.getFilesByName(ATC.SS_NAME), ds = [];
+  while (it.hasNext()) { var f = it.next(); if (!f.isTrashed() && f.getMimeType() === MimeType.GOOGLE_SHEETS) ds.push(f); }
+  ds.sort(function (a, b) { return b.getLastUpdated() - a.getLastUpdated(); });
+  for (var i = 0; i < ds.length; i++) {
+    var ss = SpreadsheetApp.openById(ds[i].getId());
+    if (ss.getSheetByName('kv') && ss.getSheetByName('log')) { p.setProperty('ATC_SS_ID', ds[i].getId()); return ss; }
+  }
+  throw new Error('Chưa thấy Google Sheet "' + ATC.SS_NAME + '" của app tài chính trên Drive của chủ script.');
+}
+function bcTrang_(u) {
+  if (bcQuyen_(u) === 'khong') return { ok: false, msg: 'Tài khoản này chưa được cấp quyền Báo cáo thu chi. Nhờ quản trị cấp ở mục Tài khoản.' };
+  if (typeof BC_WEB === 'undefined') return { ok: false, msg: 'Bản này chưa có trang Báo cáo thu chi.' };
+  return { ok: true, b64: BC_WEB.join(''), ma: BC_MA, nguon: BC_NGUON };
+}
+function datQuyenBc_(o, me) {
+  if (me.role !== 'admin') return { ok: false, msg: 'Chỉ quản trị cấp được quyền.' };
+  var v = String(o.bc || ''), name = normName_(o.username);
+  if (['lap', 'xem', 'khong'].indexOf(v) < 0) return { ok: false, msg: 'Quyền không hợp lệ.' };
+  var lock = LockService.getScriptLock(); lock.waitLock(10000);
+  try {
+    var us = users_();
+    if (!us[name]) return { ok: false, msg: 'Không thấy tài khoản ' + name + '.' };
+    us[name].bc = v; saveUsers_(us);
+    try { atcLog_(me, 'Cấp quyền Báo cáo thu chi', name + ': ' + ({ lap: 'Lập báo cáo', xem: 'Chỉ xem', khong: 'Không dùng' })[v]); } catch (e) {}
+    return dsTaiKhoan_(me);
+  } finally { lock.releaseLock(); }
+}
+function tc_(o, u) {
+  var q = o.p || {}, a = String(o.tca || ''), quyen = bcQuyen_(u);
+  if (quyen === 'khong') return { ok: false, err: 'perm', msg: 'Tài khoản này chưa được cấp quyền Báo cáo thu chi. Nhờ quản trị cấp ở mục Tài khoản.' };
+  var role = u.role === 'admin' ? 'admin' : quyen === 'lap' ? 'editor' : 'viewer';
+  var user = { username: u.username, name: u.ten || u.username, role: role, active: true, root: u.role === 'admin', must: false };
+  var chiXem = { ok: false, err: 'perm', msg: 'Tài khoản này chỉ được xem Báo cáo thu chi, không lưu được.' };
+  switch (a) {
+    case 'me': return { ok: true, user: user, ver: ver_(), auto: false };
+    case 'pull': return atcPull_(q, user);
+    case 'push': return role === 'viewer' ? chiXem : atcPush_(q);
+    case 'log': atcLog_(user, (q.e || {}).a, (q.e || {}).d); return { ok: true };
+    case 'stat': return { ok: true, driveUsed: DriveApp.getStorageUsed(), driveLimit: DriveApp.getStorageLimit() };
+    case 'fList': return atcFList_();
+    case 'fGet': return atcFGet_(q);
+    case 'fPut': return role === 'viewer' ? chiXem : atcFPut_(q);
+    case 'fDel': return role === 'viewer' ? chiXem : atcFDel_(q);
+    default: return { ok: false, err: 'perm', msg: 'Việc này làm ở app tài chính.' };
+  }
+}
+function atcIndex_(sh) {
+  var n = sh.getLastRow(), idx = {}, maxTs = 0;
+  if (n >= 2) sh.getRange(2, 1, n - 1, 3).getValues().forEach(function (r, i) {
+    if (r[0] === '' || r[0] === null) return;
+    idx[r[0]] = { row: i + 2, ts: +r[1], chunks: +r[2] };
+    if (+r[1] > maxTs) maxTs = +r[1];
+  });
+  return { idx: idx, maxTs: maxTs };
+}
+/* như pull_ của app tài chính; bỏ khóa pcr: (số thô của app phân cấp, chỉ thảo luận dự toán dùng) cho nhẹ máy */
+function atcPull_(q, user) {
+  var ss = atcSs_(), sh = ss.getSheetByName('kv'), since = +q.since || 0, pre = q.prefix ? String(q.prefix) : '';
+  var ix = atcIndex_(sh), items = [], maxTs = since, more = false, budget = 6000000;
+  var keys = Object.keys(ix.idx).filter(function (k) { return ix.idx[k].ts > since && (!pre || k.indexOf(pre) === 0) && k.indexOf('pcr:') !== 0; })
+    .sort(function (a, b) { return ix.idx[a].ts - ix.idx[b].ts; });
+  for (var i = 0; i < keys.length; i++) {
+    var e = ix.idx[keys[i]], v = null;
+    if (e.chunks > 0) v = sh.getRange(e.row, 4, 1, e.chunks).getValues()[0].join('');
+    items.push({ k: keys[i], v: v, ts: e.ts });
+    maxTs = Math.max(maxTs, e.ts);
+    budget -= v ? v.length : 10;
+    if (budget < 0 && i < keys.length - 1) { more = true; break; }
+  }
+  /* khóa pcr: bị bỏ vẫn phải đẩy mốc since lên, kẻo lần sau hỏi lại mãi */
+  if (!more) Object.keys(ix.idx).forEach(function (k) { if (ix.idx[k].ts > maxTs && (!pre || k.indexOf(pre) === 0)) maxTs = ix.idx[k].ts; });
+  var out = { ok: true, items: items, since: maxTs, more: more, ver: ver_() };
+  if (!q.nolog && user.role === 'admin') out.log = atcLogTail_(ss, 300);
+  return out;
+}
+/* như push_ của app tài chính; khóa mới thì appendRow để không giẫm dòng khi app tài chính ghi cùng lúc */
+function atcPush_(q) {
+  var ss = atcSs_(), sh = ss.getSheetByName('kv'), res = {};
+  var lock = LockService.getScriptLock(); lock.waitLock(25000);
+  try {
+    var ix = atcIndex_(sh), ts = Math.max(Date.now(), ix.maxTs + 1);
+    (q.items || []).forEach(function (it) {
+      var k = String(it.k), v = it.v, e = ix.idx[k], chunks = [];
+      if (v !== null && v !== undefined) for (var p = 0; p < v.length; p += ATC.CHUNK) chunks.push(v.slice(p, p + ATC.CHUNK));
+      var width = 3 + chunks.length;
+      if (sh.getMaxColumns() < width) sh.insertColumnsAfter(sh.getMaxColumns(), width - sh.getMaxColumns());
+      var row = [k, ts, chunks.length].concat(chunks);
+      if (e) {
+        if (e.chunks > chunks.length) sh.getRange(e.row, 4 + chunks.length, 1, e.chunks - chunks.length).clearContent();
+        sh.getRange(e.row, 1, 1, width).setValues([row]);
+      } else sh.appendRow(row);
+      ix.idx[k] = { row: e ? e.row : sh.getLastRow(), ts: ts, chunks: chunks.length };
+      res[k] = ts; ts++;
+    });
+  } finally { lock.releaseLock(); }
+  return { ok: true, ts: res };
+}
+function atcLog_(user, a, d) {
+  var sh = atcSs_().getSheetByName('log');
+  sh.appendRow([new Date().toISOString(), (user.username || '') + ' (App Văn bản)', String(a || ''), String(d || '').slice(0, 500)]);
+  var n = sh.getLastRow();
+  if (n > ATC.LOG_KEEP + 1000) sh.deleteRows(2, 1000);
+}
+function atcLogTail_(ss, n) {
+  var sh = ss.getSheetByName('log'), last = sh.getLastRow();
+  if (last < 2) return [];
+  var from = Math.max(2, last - n + 1), vals = sh.getRange(from, 1, last - from + 1, 4).getValues();
+  return vals.reverse().map(function (r) { return { t: r[0], u: r[1], a: r[2], d: r[3] }; });
+}
+/* kho tệp của app tài chính: thư mục "phiên bản báo cáo/tệp app tài chính" trên Drive takikj02 */
+function atcDir_() {
+  var PN = 'phiên bản báo cáo', NAME = 'tệp app tài chính';
+  var pi = DriveApp.getFoldersByName(PN), par = pi.hasNext() ? pi.next() : DriveApp.createFolder(PN);
+  var it = par.getFoldersByName(NAME);
+  return it.hasNext() ? it.next() : par.createFolder(NAME);
+}
+function atcFList_() {
+  var it = atcDir_().getFiles(), out = [];
+  while (it.hasNext()) { var f = it.next(); out.push({ id: f.getId(), name: f.getName(), size: f.getSize(), mtime: f.getLastUpdated().getTime() }); }
+  out.sort(function (a, b) { return b.mtime - a.mtime; });
+  return { ok: true, files: out };
+}
+function atcTrongKho_(id) {
+  var f;
+  try { f = DriveApp.getFileById(String(id || '')); } catch (e) { return null; }
+  var dir = atcDir_(), ps = f.getParents();
+  while (ps.hasNext()) if (ps.next().getId() === dir.getId()) return f;
+  return null;
+}
+function atcFPut_(q) {
+  var name = String(q.name || '').trim();
+  if (!name) return { ok: false, msg: 'Thiếu tên tệp.' };
+  if (!q.b64) return { ok: false, msg: 'Tệp trống, không có nội dung để lưu.' };
+  if (String(q.b64).length > 7000000) return { ok: false, msg: 'Tệp quá lớn (tối đa khoảng 5 MB mỗi lần lưu).' };
+  var blob = Utilities.newBlob(Utilities.base64Decode(q.b64), q.mime || 'application/octet-stream', name);
+  var dir = atcDir_(), it = dir.getFilesByName(name), replaced = false, f;
+  if (it.hasNext()) { it.next().setTrashed(true); replaced = true; }
+  f = dir.createFile(blob);
+  return { ok: true, id: f.getId(), size: f.getSize(), replaced: replaced };
+}
+function atcFGet_(q) {
+  var f = atcTrongKho_(q.id);
+  if (!f) return { ok: false, msg: 'Tệp không nằm trong kho lưu của app tài chính.' };
+  var b = f.getBlob();
+  return { ok: true, name: f.getName(), mime: b.getContentType(), b64: Utilities.base64Encode(b.getBytes()) };
+}
+function atcFDel_(q) {
+  var f = atcTrongKho_(q.id);
+  if (!f) return { ok: false, msg: 'Tệp không nằm trong kho lưu của app tài chính.' };
+  f.setTrashed(true);
+  return { ok: true };
+}
+
 /* ---------- lưu vào Drive: chỉ khi người dùng bấm ---------- */
 function luu_(o, u) {
   var name = String(o.name || 'thong-bao.docx').replace(/[\\\/:*?"<>|]/g, ' ').slice(0, 150);
@@ -338,7 +504,7 @@ function authUser_(tok) {
   var us = users_(), u = us[bits[0]];
   return u ? pub_(bits[0], u) : null;
 }
-function pub_(name, u) { return { username: name, ten: u.ten || name, role: u.role, gmail: u.gmail || '', vao: u.vao || 0, cach: u.cach || '' }; }
+function pub_(name, u) { return { username: name, ten: u.ten || name, role: u.role, gmail: u.gmail || '', vao: u.vao || 0, cach: u.cach || '', bc: u.role === 'admin' ? 'lap' : (u.bc || 'khong') }; }
 function dsTaiKhoan_(me) {
   if (me.role !== 'admin') return { ok: false, msg: 'Chỉ quản trị xem được danh sách tài khoản.' };
   var us = users_();
