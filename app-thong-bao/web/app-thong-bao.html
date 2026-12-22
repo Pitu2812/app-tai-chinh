@@ -330,6 +330,12 @@ table.so td.noi{min-width:130px}table.so td.sotb input{min-width:80px;max-width:
 #t-bc{margin:-14px -22px}
 #bcFrame{display:block;width:100%;border:0;background:#f4f6fa}
 #bcMsg .msg{margin:18px 22px}
+.kBar{margin:12px 0 6px;gap:10px}
+.kTep .x{border:0;background:none;color:#9aa6b5;cursor:pointer;font-size:18px}.kTep .x:hover{color:#c0392b}
+.kThieu{color:#b45309;font-size:13px}
+table.kKq tr.kCt>td{background:#f8fafc}
+table.kKq [data-kmo]{white-space:nowrap}
+.badge.b-info{background:#e6eef8;color:#0f5fb0}
 .dp{display:inline-block;font-size:12px;font-weight:700;padding:1px 8px;border-radius:99px;background:#e6eef8;color:#0f5fb0}
 .dp.m023{background:#fff3d6;color:#8a5a00}.dp.mk{background:#eef0f3;color:#56657b}
 </style>
@@ -377,13 +383,11 @@ table.so td.noi{min-width:130px}table.so td.sotb input{min-width:80px;max-width:
 
 <section id="t-kiem" class="hide">
   <div class="card">
-    <h2>Kiểm tra quyết định với thông báo <span class="i" tabindex="0" data-tip="Chọn các quyết định (PDF hoặc Word) và thông báo Word đã soạn. App so số tiền Điều 1 của từng quyết định, tổng cộng, các khoản, số tiền bằng chữ và số quyết định được dẫn trong thông báo.">i</span></h2>
-    <div class="fields">
-      <label class="f">Quyết định (một hoặc nhiều tệp)<input type="file" id="kQd" accept=".pdf,.docx" multiple></label>
-      <label class="f">Thông báo Word cần kiểm<input type="file" id="kTb" accept=".docx"></label>
-    </div>
-    <div class="row" style="margin-top:10px"><button class="btn" id="btnKiem">Kiểm tra</button></div>
+    <h2>Kiểm tra quyết định với thông báo <span class="i" tabindex="0" data-tip="Đưa một lần nhiều quyết định và thông báo. Mỗi thông báo được ghép với các quyết định nó dẫn (theo số QĐ). App so số tiền Điều 1, tổng cộng, các khoản, bằng chữ và số quyết định được dẫn. Đưa thêm tệp thì app cộng vào và kiểm lại.">i</span></h2>
+    <div class="drop" id="kDrop"><b>Kéo thả hoặc bấm để chọn tệp</b><br>Quyết định (PDF, Word), phụ lục và thông báo Word đã soạn, chọn bao nhiêu cũng được. App tự nhận loại, tự ghép thông báo với quyết định nó dẫn rồi đối chiếu.<input type="file" id="kFile" accept=".pdf,.docx" multiple class="hide"></div>
+    <div class="row kBar" id="kBar"></div>
     <div id="kiemOut"></div>
+    <div id="kList"></div>
   </div>
 </section>
 
@@ -1011,15 +1015,49 @@ async function xuatWord(){const r=await taoBan();return dongGoi(r.m)}
 async function xuatExcel(){return excelPhuLuc(S.pl,S.o)}
 
 /* =================== thẻ Kiểm tra =================== */
-async function chayKiem(){const fq=Array.from($('#kQd').files),ft=$('#kTb').files[0],out=$('#kiemOut');
-  if(!fq.length||!ft){out.innerHTML='<div class="msg warn">Bạn chọn đủ quyết định và thông báo Word nhé.</div>';return}
-  out.innerHTML='<div class="msg info">Đang kiểm...</div>';
-  try{const Ds=[],pages=[];for(const f of fq){const r=await docTep(f);if(/Số:\s*\d+\s*\/\s*QĐ-UBND/.test(r.text)&&/Điều 1\./.test(r.text)){const d=parseQD(r.text);d.file=f.name;Ds.push(d)}else if(r.pages)pages.push(...r.pages)}
-    if(!Ds.length){out.innerHTML='<div class="msg bad">Không đọc được quyết định nào.</div>';return}
-    const zip=await JSZip.loadAsync(await ft.arrayBuffer()),doc=new DOMParser().parseFromString(await zip.file('word/document.xml').async('string'),'application/xml');
-    const pl=pages.length?phuLucTuPdf(pages):null;
-    out.innerHTML='<p style="font-size:14px;color:var(--mut)">Quyết định: '+Ds.map(d=>esc(d.so)+' ('+fmt(d.so_tien)+')').join(', ')+' · Thông báo: '+esc(ft.name)+'</p>'+bangKiem(kiemTra(Ds,tbInfo(doc),pl))}
-  catch(e){out.innerHTML='<div class="msg bad">Lỗi khi kiểm: '+esc(e.message||e)+'</div>'}}
+/* ----- Kiểm tra quyết định với thông báo: đưa nhiều tệp một lần, app tự ghép cặp (H 22/12/2026) ----- */
+const K={ds:[],n:0,mo:{}};
+const TEN_LOAI_K={qd:'Quyết định',tb:'Thông báo',pl:'Phụ lục',trung:'Trùng',khac:'Không nhận ra',loi:'Lỗi đọc'};
+async function docTepKiem(f){const x={id:'k'+(++K.n),f,name:f.name,loai:'khac'};
+  try{const r=await docTep(f);
+    if(/Số:\s*\d+\s*\/\s*QĐ-UBND/.test(r.text)&&/Điều 1\./.test(r.text)){x.loai='qd';x.d=parseQD(r.text);x.d.file=f.name}
+    else if(!r.isPdf&&/SỞ TÀI CHÍNH|\/TB-STC|\/STC-NS/i.test(r.text)){const zip=await JSZip.loadAsync(await f.arrayBuffer());x.doc=new DOMParser().parseFromString(await zip.file('word/document.xml').async('string'),'application/xml');x.info=tbInfo(x.doc);x.loai='tb'}
+    else if(r.isPdf&&r.pages&&r.pages.length){const pl=phuLucTuPdf(r.pages);if(pl&&(pl.length||Object.keys(pl).length)){x.loai='pl';x.pages=r.pages;x.pl=pl}}
+  }catch(e){x.loai='loi';x.err=e.message||String(e)}
+  return x}
+async function themTepKiem(files){files=files.filter(x=>/\.(pdf|docx)$/i.test(x.name));if(!files.length)return toast('App đọc được tệp PDF hoặc Word .docx.');
+  $('#kiemOut').innerHTML='<div class="msg info">Đang đọc '+files.length+' tệp...</div>';
+  for(const f of files){if(K.ds.some(x=>x.name===f.name&&x.f.size===f.size))continue;K.ds.push(await docTepKiem(f))}
+  doiChieu()}
+function doiChieu(){const ds=K.ds;ds.forEach(x=>{if(x.loai==='trung')x.loai='qd'});
+  const theoSo={};ds.filter(x=>x.loai==='qd').forEach(x=>{if(theoSo[x.d.so])x.loai='trung';else theoSo[x.d.so]=x});
+  const tbs=ds.filter(x=>x.loai==='tb'),dung=new Set();
+  K.kq=tbs.map(t=>{const qds=t.info.qds||[],co=qds.filter(so=>theoSo[so]),thieu=qds.filter(so=>!theoSo[so]);co.forEach(so=>dung.add(so));
+    const Ds=co.map(so=>theoSo[so].d),pf=ds.filter(x=>x.loai==='pl'&&co.some(so=>x.name.includes(so))),pl=pf.length?phuLucTuPdf([].concat(...pf.map(x=>x.pages))):null;
+    let k=null;if(Ds.length)try{k=kiemTra(Ds,t.info,pl)}catch(e){k={err:e.message||String(e)}}
+    return {t,co,thieu,k,pl:pf.map(x=>x.name)}});
+  K.le=Object.keys(theoSo).filter(so=>!dung.has(so));
+  veKiemList();veKiemKq()}
+function veKiemList(){const ds=K.ds,dem=l=>ds.filter(x=>x.loai===l).length;
+  $('#kBar').innerHTML=ds.length?'<b>'+ds.length+' tệp</b><span class="mut">'+[['qd','quyết định'],['tb','thông báo'],['pl','phụ lục'],['trung','trùng'],['khac','không nhận ra'],['loi','lỗi']].filter(x=>dem(x[0])).map(x=>dem(x[0])+' '+x[1]).join(', ')+'</span><span class="sp" style="flex:1"></span><button class="btn sec sm" id="kThem">+ Thêm tệp</button><button class="btn ghost sm" id="kXoaHet">Xóa hết</button>':'';
+  $('#kList').innerHTML=ds.length?'<h3 style="font-size:16px;margin:18px 0 8px">Các tệp đã đưa vào</h3><div class="scroll"><table class="t kTep"><thead><tr><th>#</th><th>Tệp</th><th>Loại</th><th>App đọc được</th><th></th></tr></thead><tbody>'+ds.map((x,i)=>'<tr><td>'+(i+1)+'</td><td>'+esc(x.name)+'</td><td><span class="badge '+({qd:'b-ok',tb:'b-info',pl:'b-ok',trung:'b-warn',khac:'b-bad',loi:'b-bad'})[x.loai]+'">'+TEN_LOAI_K[x.loai]+'</span></td><td>'+
+    (x.loai==='qd'?'QĐ '+esc(x.d.so)+' ngày '+esc(x.d.ngay)+' · '+fmt(x.d.so_tien)+' đồng':x.loai==='trung'?'Cùng số QĐ '+esc(x.d.so)+' với tệp đã có, app bỏ qua':x.loai==='tb'?'Dẫn QĐ '+esc((x.info.qds||[]).join(', ')||'(không thấy số QĐ)'):x.loai==='pl'?'Phụ lục bảng số liệu':x.loai==='loi'?esc(x.err):'Không phải quyết định hay thông báo')+
+    '</td><td><button class="x" data-kx="'+x.id+'" title="Bỏ tệp này">×</button></td></tr>').join('')+'</tbody></table></div>':'';
+  if($('#kThem'))$('#kThem').onclick=()=>$('#kFile').click();
+  if($('#kXoaHet'))$('#kXoaHet').onclick=()=>{K.ds=[];K.kq=[];K.le=[];K.mo={};veKiemList();veKiemKq()};
+  $('#kList').querySelectorAll('[data-kx]').forEach(b=>b.onclick=()=>{K.ds=K.ds.filter(x=>x.id!==b.dataset.kx);doiChieu()})}
+function veKiemKq(){const out=$('#kiemOut'),kq=K.kq||[];if(!K.ds.length){out.innerHTML='';return}
+  if(!kq.length){out.innerHTML='<div class="msg warn">Chưa có thông báo Word nào để đối chiếu. Bạn đưa thêm thông báo đã soạn.</div>';return}
+  const kh=kq.filter(r=>r.k&&!r.k.err&&!r.k.nBad).length;
+  let h='<h3 style="font-size:16px;margin:16px 0 8px">Kết quả đối chiếu · '+kq.length+' thông báo, '+kh+' khớp hết</h3><div class="scroll"><table class="t kKq"><thead><tr><th>#</th><th>Thông báo</th><th>Quyết định ghép được</th><th class="num">Tiền quyết định</th><th class="num">Tiền thông báo</th><th>Kết quả</th><th></th></tr></thead><tbody>';
+  kq.forEach((r,i)=>{const k=r.k,tq=r.co.reduce((a,so)=>a+((K.ds.find(x=>x.loai==='qd'&&x.d.so===so)||{d:{}}).d.so_tien||0),0),cand=r.t.info.tong.length?r.t.info.tong:r.t.info.tien,ttb=cand.length?Math.max(...cand):null;
+    const kqTxt=!r.co.length?'<span class="badge b-bad">thiếu quyết định</span>':k&&k.err?'<span class="badge b-bad">lỗi: '+esc(k.err)+'</span>':k.nBad?'<span class="badge b-bad">'+k.nBad+' chỗ lệch</span>':k.nWarn?'<span class="badge b-warn">khớp tổng, '+k.nWarn+' chỗ xem lại</span>':'<span class="badge b-ok">khớp hết</span>';
+    h+='<tr class="'+(K.mo[r.t.id]?'mo':'')+'"><td>'+(i+1)+'</td><td>'+esc(r.t.name)+'</td><td>'+(r.co.map(so=>'QĐ '+esc(so)).join(', ')||'')+(!r.co.length&&r.thieu.length?'<div class="kThieu">Thông báo dẫn QĐ '+esc(r.thieu.join(', '))+', chưa có tệp</div>':'')+(r.pl.length?'<div class="mut">kèm phụ lục</div>':'')+'</td><td class="num">'+(r.co.length?fmt(tq):'')+'</td><td class="num">'+(ttb==null?'':fmt(ttb))+'</td><td>'+kqTxt+'</td><td>'+(k&&!k.err?'<button class="btn ghost sm" data-kmo="'+r.t.id+'">'+(K.mo[r.t.id]?'Ẩn chi tiết':'Xem chi tiết')+'</button>':'')+'</td></tr>';
+    if(K.mo[r.t.id]&&k&&!k.err)h+='<tr class="kCt"><td></td><td colspan="6">'+bangKiem(k)+'</td></tr>'});
+  h+='</tbody></table></div>';
+  if(K.le&&K.le.length)h+='<div class="msg info" style="margin-top:10px">Quyết định chưa có thông báo nào dẫn: QĐ '+esc(K.le.join(', '))+'. Nếu đã soạn thông báo cho các QĐ này thì bạn đưa thêm tệp thông báo.</div>';
+  out.innerHTML=h;
+  out.querySelectorAll('[data-kmo]').forEach(b=>b.onclick=()=>{K.mo[b.dataset.kmo]=!K.mo[b.dataset.kmo];veKiemKq()})}
 
 /* =================== danh mục, tài khoản =================== */
 const boDau=s=>nfc(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/Đ/g,'D').toLowerCase().replace(/\s+/g,' ').trim();
@@ -1071,7 +1109,14 @@ $('#btnDrive').onclick=async()=>{const b=$('#btnDrive');b.disabled=true;$('#expo
     $('#exportMsg').innerHTML='<div class="msg ok">Đã lưu vào Drive: '+out.join(', ')+' (thư mục <a href="'+esc(folder)+'" target="_blank">APP THONG BAO/thong-bao-luu</a>).</div>'}
   catch(e){$('#exportMsg').innerHTML='<div class="msg bad">Chưa lưu được: '+esc(e.message||e)+'</div>'}b.disabled=false};
 $('#btnReset').onclick=()=>{S.edits={};capNhat()};
-$('#btnKiem').onclick=chayKiem;
+$('#kDrop').onclick=()=>$('#kFile').click();
+$('#kFile').onchange=e=>{const f=Array.from(e.target.files);e.target.value='';themTepKiem(f)};
+['dragover','dragenter'].forEach(ev=>$('#kDrop').addEventListener(ev,e=>{e.preventDefault();$('#kDrop').classList.add('on')}));
+['dragleave','drop'].forEach(ev=>$('#kDrop').addEventListener(ev,e=>{e.preventDefault();$('#kDrop').classList.remove('on')}));
+$('#kDrop').addEventListener('drop',e=>themTepKiem(Array.from(e.dataTransfer.files)));
+/* ở trang Kiểm tra, thả tệp vào bất kỳ chỗ nào cũng là đưa vào ô kiểm */
+document.addEventListener('dragover',e=>{if(ls('the')==='kiem'&&e.dataTransfer&&Array.from(e.dataTransfer.types||[]).includes('Files'))e.preventDefault()});
+document.addEventListener('drop',e=>{if(ls('the')!=='kiem'||!e.dataTransfer||!e.dataTransfer.files.length||(e.target.closest&&e.target.closest('#kDrop')))return;e.preventDefault();themTepKiem(Array.from(e.dataTransfer.files))});
 
 /* =================== App Văn bản: khung chung (KK37, 21/12/2026) ===================
    Thanh bên, trang chủ, chọn loại văn bản, thanh 6 bước, lưu nháp trên máy, hồ sơ,
