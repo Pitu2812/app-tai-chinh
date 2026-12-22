@@ -50,6 +50,10 @@ function api(q) {
       case 'nhapDs': return out_(nhapDs_(u));
       case 'nhapLuu': return out_(nhapLuu_(o, u));
       case 'nhapXoa': return out_(nhapXoa_(o, u));
+      case 'soDs': return out_(soDs_());
+      case 'soGhi': return out_(soGhi_(o, u));
+      case 'soSua': return out_(soSua_(o, u));
+      case 'soXoa': return out_(soXoa_(o, u));
       case 'dsTaiKhoan': return out_(dsTaiKhoan_(u));
       case 'themTaiKhoan': return out_(themTaiKhoan_(o, u));
       case 'xoaTaiKhoan': return out_(xoaTaiKhoan_(o, u));
@@ -141,6 +145,63 @@ function nhapXoa_(o, u) {
   try {
     var f = nhapFile_(u), ds = docNhap_(f).filter(function (x) { return x && x.id !== o.id; });
     f.setContent(JSON.stringify(ds));
+    return { ok: true };
+  } finally { lock.releaseLock(); }
+}
+
+/* ---------- sổ theo dõi chung (KK37, H duyệt 07:14 22/12/2026) ----------
+   Một tệp JSON chung cho mọi tài khoản: APP THONG BAO/so-theo-doi.json.
+   Mỗi bản ghi là một thông báo đã xuất, rows là các khoản theo nguồn, mã. */
+function soFile_() {
+  var p = PropertiesService.getScriptProperties(), id = p.getProperty('SO_THEO_DOI');
+  if (id) try { var f0 = DriveApp.getFileById(id); if (!f0.isTrashed()) return f0; } catch (e) {}
+  var root = folderByName_(DriveApp.getRootFolder(), TB.ROOT_NAME), name = 'so-theo-doi.json', it = root.getFilesByName(name), f = null;
+  while (it.hasNext()) { var x = it.next(); if (!x.isTrashed()) { f = x; break; } }
+  if (!f) f = root.createFile(name, '[]', 'application/json');
+  p.setProperty('SO_THEO_DOI', f.getId());
+  return f;
+}
+function soDs_() { return { ok: true, ds: docNhap_(soFile_()) }; }
+function soGhi_(o, u) {
+  var rec = o.rec;
+  if (!rec || !rec.id || !Array.isArray(rec.rows)) return { ok: false, msg: 'Thiếu dữ liệu sổ.' };
+  var lock = LockService.getScriptLock(); lock.waitLock(10000);
+  try {
+    var f = soFile_(), ds = docNhap_(f), cu = null;
+    ds = ds.filter(function (x) { if (x && x.id === rec.id) { cu = x; return false; } return !!x; });
+    if (cu) {
+      if (!rec.soTb) rec.soTb = cu.soTb || '';
+      var gd = {}; (cu.rows || []).forEach(function (r) { if (r.soGd) gd[r.p] = r.soGd; });
+      rec.rows.forEach(function (r) { if (!r.soGd && gd[r.p]) r.soGd = gd[r.p]; });
+      rec.tao = cu.tao || rec.tao;
+    }
+    rec.nguoi = rec.nguoi || u.username; rec.sua = Date.now();
+    ds.unshift(rec);
+    f.setContent(JSON.stringify(ds));
+    return { ok: true, rec: rec };
+  } finally { lock.releaseLock(); }
+}
+function soSua_(o, u) {
+  var lock = LockService.getScriptLock(); lock.waitLock(10000);
+  try {
+    var f = soFile_(), ds = docNhap_(f), rec = null;
+    ds.forEach(function (x) { if (x && x.id === o.id) rec = x; });
+    if (!rec) return { ok: false, msg: 'Không thấy dòng này trong sổ.' };
+    if (o.soTb !== undefined) rec.soTb = String(o.soTb || '').slice(0, 60);
+    if (o.soGd !== undefined) (rec.rows || []).forEach(function (r) { if (String(r.p) === String(o.p)) r.soGd = String(o.soGd || '').slice(0, 60); });
+    rec.sua = Date.now(); rec.nguoiSua = u.username;
+    f.setContent(JSON.stringify(ds));
+    return { ok: true, rec: rec };
+  } finally { lock.releaseLock(); }
+}
+function soXoa_(o, u) {
+  var lock = LockService.getScriptLock(); lock.waitLock(10000);
+  try {
+    var f = soFile_(), ds = docNhap_(f), rec = null;
+    ds.forEach(function (x) { if (x && x.id === o.id) rec = x; });
+    if (!rec) return { ok: true };
+    if (u.role !== 'admin' && rec.nguoi !== u.username) return { ok: false, msg: 'Chỉ người xuất hoặc quản trị mới xóa được dòng này.' };
+    f.setContent(JSON.stringify(ds.filter(function (x) { return x && x.id !== o.id; })));
     return { ok: true };
   } finally { lock.releaseLock(); }
 }
