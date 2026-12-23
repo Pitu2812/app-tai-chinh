@@ -647,7 +647,7 @@ function dmXa(ten){return S.dmIdx[xaKey(ten)]||null}
 function textMotXa(d,o){const x=dmXa(d.ds_xa[0])||{cap:'xã',pgd:'',ky:''};const cap=x.cap,tenx=cap+' '+d.ds_xa[0],pgd=o.pgd||x.pgd,pb=pgdBody(pgd);
   const md=o.muc_dich;let them,de;if(/^dự án/.test(md)){them=' thực hiện '+md;de='thực hiện '+md}else{them=' kinh phí '+md;de=md}
   them=them.replace(/ trên địa bàn (?:xã|phường) [^,;.]+$/,'');
-  if(o.ct&&o.ct.length)them='';/* quyết định nhiều khoản: tiêu đề chỉ ghi tên xã (H chỉnh 10/12/2026) */
+  them='';/* tiêu đề mọi thông báo chỉ ghi "Về việc bổ sung có mục tiêu năm 2026 cho ngân sách xã X", không thêm kinh phí hay mục đích (H 09:59 23/12/2026; trước chỉ áp cho QĐ nhiều khoản, H 10/12) */
   if(d.theo_qd)de+=' theo '+d.theo_qd;
   const T={tieu_de:'Về việc bổ sung có mục tiêu năm 2026 cho ngân sách '+tenx+them,cc1:CC_TT133,
     cc2:'Căn cứ Quyết định số '+d.so+'/QĐ-UBND ngày '+d.ngay+' của UBND tỉnh '+lower1(d.trich_yeu)+'.',
