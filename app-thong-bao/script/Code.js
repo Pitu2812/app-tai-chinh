@@ -48,6 +48,7 @@ function api(q) {
       case 'dmChung': return out_(dmChung_());
       case 'luuDmChung': return out_(luuDmChung_(o, u));
       case 'nhapDs': return out_(nhapDs_(u));
+      case 'nhapTatCa': return out_(nhapTatCa_(u));
       case 'nhapLuu': return out_(nhapLuu_(o, u));
       case 'nhapXoa': return out_(nhapXoa_(o, u));
       case 'soDs': return out_(soDs_());
@@ -57,6 +58,7 @@ function api(q) {
       case 'tc': return out_(tc_(o, u));
       case 'bcTrang': return out_(bcTrang_(u));
       case 'datQuyenBc': return out_(datQuyenBc_(o, u));
+      case 'doiQuyen': return out_(doiQuyen_(o, u));
       case 'dsTaiKhoan': return out_(dsTaiKhoan_(u));
       case 'themTaiKhoan': return out_(themTaiKhoan_(o, u));
       case 'xoaTaiKhoan': return out_(xoaTaiKhoan_(o, u));
@@ -84,7 +86,7 @@ function quyTac_() {
   return { ok: true, ds: ds };
 }
 function luuQuyTac_(o, me) {
-  if (me.role !== 'admin') return { ok: false, msg: 'Chỉ quản trị sửa được nguyên tắc kiểm tra.' };
+  if (me.role !== 'admin') return { ok: false, msg: 'Nguyên tắc kiểm tra là nguyên tắc cốt lõi, chỉ quản trị sửa được.' };
   if (!Array.isArray(o.ds)) return { ok: false, msg: 'Danh sách nguyên tắc không hợp lệ.' };
   var t = JSON.stringify(o.ds.slice(0, 300));
   if (t.length > 8500) return { ok: false, msg: 'Danh sách nguyên tắc quá dài, bạn bớt vài nguyên tắc nhé.' };
@@ -104,8 +106,12 @@ function dmChung_() {
   });
   return out;
 }
+/* H 23/12: Phó quản trị (role 'pho') dùng như quản trị, trừ: sửa nguyên tắc cốt lõi (nguyên tắc kiểm tra, quy tắc mã dự phòng),
+   cấp và quản lý tài khoản, theo dõi hồ sơ của các tài khoản */
+function laQL_(u) { return u.role === 'admin' || u.role === 'pho'; }
 function luuDmChung_(o, me) {
-  if (me.role !== 'admin') return { ok: false, msg: 'Chỉ quản trị sửa được danh mục.' };
+  if (!laQL_(me)) return { ok: false, msg: 'Chỉ quản trị, phó quản trị sửa được danh mục.' };
+  if (o.loai === 'dp' && me.role !== 'admin') return { ok: false, msg: 'Quy tắc mã dự phòng là nguyên tắc cốt lõi, chỉ quản trị sửa được.' };
   var khoa = DM_KHOA[o.loai];
   if (!khoa) return { ok: false, msg: 'Không rõ loại danh mục.' };
   if (o.ds === null || typeof o.ds !== 'object') return { ok: false, msg: 'Danh mục không hợp lệ.' };
@@ -129,6 +135,18 @@ function nhapFile_(u) {
 }
 function docNhap_(f) { try { var d = JSON.parse(f.getBlob().getDataAsString('UTF-8') || '[]'); return Array.isArray(d) ? d : []; } catch (e) { return []; } }
 function nhapDs_(u) { return { ok: true, ds: docNhap_(nhapFile_(u)) }; }
+/* H 23/12: quản trị xem được hồ sơ, bản nháp và bản đã xuất của mọi tài khoản (mỗi tài khoản một tệp nhap/<tên>.json) */
+function nhapTatCa_(me) {
+  if (me.role !== 'admin') return { ok: false, msg: 'Chỉ quản trị xem được hồ sơ của mọi tài khoản.' };
+  var us = users_(), root = folderByName_(DriveApp.getRootFolder(), TB.ROOT_NAME), dir = folderByName_(root, 'nhap'), it = dir.getFiles(), out = [], thay = {};
+  while (it.hasNext()) {
+    var f = it.next(); if (f.isTrashed()) continue;
+    var m = /^(.+)\.json$/.exec(f.getName()); if (!m) continue;
+    var name = m[1]; if (thay[name]) continue; thay[name] = 1;
+    docNhap_(f).forEach(function (r) { if (r && r.id) { r.chu = name; r.chuTen = (us[name] && us[name].ten) || name; out.push(r); } });
+  }
+  return { ok: true, ds: out };
+}
 function nhapLuu_(o, u) {
   var rec = o.rec;
   if (!rec || !rec.id) return { ok: false, msg: 'Thiếu bản nháp.' };
@@ -215,7 +233,7 @@ function soXoa_(o, u) {
    rồi đọc ghi CÙNG Google Sheet "APP TAI CHINH - DU LIEU" (trang kv, log) và kho tệp Drive của app tài chính.
    Không chép dữ liệu, không sửa app tài chính. Quyền: quản trị luôn đủ; người khác lap (lập), xem (chỉ xem), khong. */
 var ATC = { SS_NAME: 'APP TAI CHINH - DU LIEU', CHUNK: 45000, LOG_KEEP: 2000 };
-function bcQuyen_(u) { return u.role === 'admin' ? 'lap' : (u.bc || 'khong'); }
+function bcQuyen_(u) { return laQL_(u) ? 'lap' : (u.bc || 'khong'); }
 function atcSs_() {
   var p = PropertiesService.getScriptProperties(), id = p.getProperty('ATC_SS_ID');
   if (id) try { return SpreadsheetApp.openById(id); } catch (e) {}
@@ -516,7 +534,23 @@ function authUser_(tok) {
   var us = users_(), u = us[bits[0]];
   return u ? pub_(bits[0], u) : null;
 }
-function pub_(name, u) { return { username: name, ten: u.ten || name, choTen: !!u.choTen, coMk: !!u.hash, role: u.role, gmail: u.gmail || '', vao: u.vao || 0, cach: u.cach || '', bc: u.role === 'admin' ? 'lap' : (u.bc || 'khong') }; }
+/* H 23/12: quản trị đổi được quyền Người dùng, Quản trị sau khi đã cấp; không tự hạ quyền mình, luôn còn ít nhất một quản trị */
+function doiQuyen_(o, me) {
+  if (me.role !== 'admin') return { ok: false, msg: 'Chỉ quản trị đổi được quyền.' };
+  var name = normName_(o.username), v = ['admin', 'pho'].indexOf(o.role) >= 0 ? o.role : 'user';
+  if (name === me.username) return { ok: false, msg: 'Không tự đổi quyền của tài khoản đang dùng, nhờ quản trị khác đổi.' };
+  var lock = LockService.getScriptLock(); lock.waitLock(10000);
+  try {
+    var us = users_();
+    if (!us[name]) return { ok: false, msg: 'Không thấy tài khoản ' + name + '.' };
+    if (us[name].role === v) return dsTaiKhoan_(me);
+    if (us[name].role === 'admin' && v !== 'admin' && Object.keys(us).filter(function (k) { return us[k].role === 'admin'; }).length < 2) return { ok: false, msg: 'Phải còn ít nhất một quản trị.' };
+    us[name].role = v; saveUsers_(us);
+    try { atcLog_(me, 'Đổi quyền App Văn bản', name + ': ' + ({ admin: 'Quản trị', pho: 'Phó quản trị', user: 'Người dùng' })[v]); } catch (e) {}
+    return dsTaiKhoan_(me);
+  } finally { lock.releaseLock(); }
+}
+function pub_(name, u) { return { username: name, ten: u.ten || name, choTen: !!u.choTen, coMk: !!u.hash, role: u.role, gmail: u.gmail || '', vao: u.vao || 0, cach: u.cach || '', bc: (u.role === 'admin' || u.role === 'pho') ? 'lap' : (u.bc || 'khong') }; }
 function dsTaiKhoan_(me) {
   if (me.role !== 'admin') return { ok: false, msg: 'Chỉ quản trị xem được danh sách tài khoản.' };
   var us = users_();
@@ -545,7 +579,7 @@ function themTaiKhoan_(o, me) {
     if (!/^[a-z0-9._-]{3,30}$/.test(name)) return { ok: false, msg: 'Tên đăng nhập 3 đến 30 ký tự, chỉ chữ không dấu, số, dấu chấm, gạch.' };
     if (us[name]) return { ok: false, msg: 'Tên đăng nhập này đã có.' };
     var ten = String(o.ten || '').trim().slice(0, 60);
-    var u = { role: o.role === 'admin' ? 'admin' : 'user', ten: ten || name, tao: Date.now(), gmail: g };
+    var u = { role: ['admin', 'pho'].indexOf(o.role) >= 0 ? o.role : 'user', ten: ten || name, tao: Date.now(), gmail: g };
     if (!ten && g) u.choTen = true;
     if (pw) { u.salt = Utilities.getUuid(); u.hash = hash_(pw, u.salt); }
     us[name] = u;
