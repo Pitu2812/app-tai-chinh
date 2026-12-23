@@ -36,6 +36,9 @@ function api(q) {
       case 'dangNhap': return out_(dangNhap_(o));
       case 'cauHinhDn': return out_(cauHinhDn_());
       case 'dnGoogle': return out_(dnGoogle_(o));
+      case 'dangKy': return out_(dangKy_(o));
+      case 'dkGoogle': return out_(dkGoogle_(o));
+      case 'quenMk': return out_(quenMk_(o));
     }
     var u = authUser_(o.tok);
     if (!u) return out_({ ok: false, err: 'auth', msg: 'Phiên đăng nhập đã hết, bạn đăng nhập lại nhé.' });
@@ -65,6 +68,9 @@ function api(q) {
       case 'xoaTaiKhoan': return out_(xoaTaiKhoan_(o, u));
       case 'doiMatKhau': return out_(doiMatKhau_(o, u));
       case 'ganGmail': return out_(ganGmail_(o, u));
+      case 'yeuCauDs': return out_(yeuCauDs_(u));
+      case 'duyetYc': return out_(duyetYc_(o, u));
+      case 'boYc': return out_(boYc_(o, u));
       default: return out_({ ok: false, msg: 'Không rõ yêu cầu: ' + o.a });
     }
   } catch (e) {
@@ -495,13 +501,117 @@ function dnGoogle_(o) {
   var c = CacheService.getScriptCache();
   if (c.get('dn_' + nonce)) return { ok: false, msg: 'Vé này đã dùng rồi, bạn bấm Đăng nhập bằng Google lại nhé.' };
   c.put('dn_' + nonce, '1', 1200);
-  var us = users_(), name = Object.keys(us).filter(function (n) { return normName_(us[n].gmail) === email; })[0];
-  if (!name) return { ok: false, msg: 'Gmail ' + email + ' chưa được gắn với tài khoản nào. Bạn nhờ quản trị gắn ở mục Tài khoản.' };
   var tenG = '';
-  if (b[3]) { try { tenG = Utilities.newBlob(Utilities.base64DecodeWebSafe(b[3])).getDataAsString().replace(/\s+/g, ' ').trim(); } catch (e) { tenG = ''; } }
+  if (b[3]) { try { tenG = Utilities.newBlob(Utilities.base64DecodeWebSafe(b[3])).getDataAsString().replace(/\s+/g, ' ').trim().slice(0, 60); } catch (e) { tenG = ''; } }
+  var us = users_(), name = Object.keys(us).filter(function (n) { return normName_(us[n].gmail) === email; })[0];
+  /* H duyệt 14:39 23/12: Gmail chủ chạy app (takikj02) vào thẳng quyền quản trị; app tự đọc chủ, không ghi cứng địa chỉ */
+  if (email === chuApp_()) name = nangChuApp_(email, name);
+  if (!name) {
+    /* chưa có tài khoản: cấp phiếu 20 phút để gửi yêu cầu cấp tài khoản (Gmail đã được Google xác thực) */
+    var phieu = Utilities.getUuid();
+    c.put('dk_' + phieu, JSON.stringify({ gmail: email, ten: tenG }), 1200);
+    return { ok: false, chuaCo: true, phieu: phieu, gmail: email, ten: tenG, msg: 'Gmail ' + email + ' chưa có tài khoản trong App Văn bản.' };
+  }
   ghiLanVao_(name, 'Google', tenG);
   us = users_();
-  return { ok: true, tok: token_(name, o.nho === false), user: pub_(name, us[name]) };
+  var r = pub_(name, us[name]); r.quaGoogle = true;
+  return { ok: true, tok: token_(name, o.nho === false, true), user: r };
+}
+/* chủ dự án script (tài khoản chạy app), đọc qua Drive, nhớ trong Script Properties */
+function chuApp_() {
+  var p = PropertiesService.getScriptProperties(), e = p.getProperty('CHU_APP');
+  if (e) return e;
+  try { e = normName_(DriveApp.getRootFolder().getOwner().getEmail()); } catch (x) { e = ''; }
+  if (e) p.setProperty('CHU_APP', e);
+  return e;
+}
+function nangChuApp_(email, name) {
+  var lock = LockService.getScriptLock(); lock.waitLock(10000);
+  try {
+    var us = users_();
+    if (!name) {
+      name = tuTenDn_(email, us);
+      us[name] = { role: 'admin', ten: name, tao: Date.now(), gmail: email, choTen: true };
+    } else if (us[name].role !== 'admin') us[name].role = 'admin';
+    else return name;
+    saveUsers_(us);
+    return name;
+  } finally { lock.releaseLock(); }
+}
+/* ---------- đăng ký, quên mật khẩu (H duyệt 14:39 23/12) ----------
+ * Yêu cầu lưu ở Script Property YEU_CAU (tối đa 60), quản trị duyệt ở mục Tài khoản. App không gửi email. */
+function ycDs_() { try { return JSON.parse(PropertiesService.getScriptProperties().getProperty('YEU_CAU') || '[]'); } catch (e) { return []; } }
+function ycLuu_(ds) { PropertiesService.getScriptProperties().setProperty('YEU_CAU', JSON.stringify(ds)); }
+function gmailDung_(g) { return /^[^@\s<>]+@[^@\s<>]+\.[a-z]{2,}$/.test(g); }
+function sach_(v, n) { return String(v || '').replace(/[<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, n); }
+function themYc_(y) {
+  var lock = LockService.getScriptLock(); lock.waitLock(10000);
+  try {
+    var ds = ycDs_().filter(function (x) { return !(x.loai === y.loai && (y.gmail ? x.gmail === y.gmail : x.username === y.username)); });
+    if (ds.length >= 60) return false;
+    y.id = Utilities.getUuid().slice(0, 8); y.t = Date.now();
+    ds.push(y); ycLuu_(ds); return true;
+  } finally { lock.releaseLock(); }
+}
+function coGmail_(us, g) { return Object.keys(us).filter(function (n) { return normName_(us[n].gmail) === g; })[0]; }
+function dangKy_(o) {
+  var ten = sach_(o.ten, 60), g = normName_(o.gmail), dv = sach_(o.dv, 80);
+  if (!ten) return { ok: false, msg: 'Bạn ghi họ tên.' };
+  if (!gmailDung_(g)) return { ok: false, msg: 'Gmail chưa đúng dạng, ví dụ ten@gmail.com.' };
+  if (coGmail_(users_(), g)) return { ok: false, msg: 'Gmail này đã có tài khoản. Bạn bấm "Đăng nhập bằng Google" để vào.' };
+  if (!themYc_({ loai: 'dk', ten: ten, gmail: g, dv: dv })) return { ok: false, msg: 'Hiện có quá nhiều yêu cầu đang chờ, bạn báo trực tiếp quản trị nhé.' };
+  return { ok: true, msg: 'Đã gửi đăng ký. Quản trị duyệt xong, bạn bấm "Đăng nhập bằng Google" bằng đúng Gmail ' + g + ' để vào.' };
+}
+function dkGoogle_(o) {
+  var c = CacheService.getScriptCache(), v = c.get('dk_' + String(o.phieu || ''));
+  if (!v) return { ok: false, msg: 'Phiên đã hết, bạn bấm Đăng nhập bằng Google lại rồi gửi yêu cầu.' };
+  var d = JSON.parse(v);
+  if (coGmail_(users_(), d.gmail)) return { ok: false, msg: 'Gmail này đã có tài khoản. Bạn bấm "Đăng nhập bằng Google" để vào.' };
+  if (!themYc_({ loai: 'dkg', ten: d.ten || sach_(o.ten, 60), gmail: d.gmail, dv: sach_(o.dv, 80) })) return { ok: false, msg: 'Hiện có quá nhiều yêu cầu đang chờ, bạn báo trực tiếp quản trị nhé.' };
+  c.remove('dk_' + o.phieu);
+  return { ok: true, msg: 'Đã gửi yêu cầu cấp tài khoản cho quản trị. Duyệt xong, bạn bấm "Đăng nhập bằng Google" là vào.' };
+}
+function quenMk_(o) {
+  var k = normName_(o.ten), us = users_();
+  var name = us[k] ? k : (k.indexOf('@') > 0 ? coGmail_(us, k) : '');
+  /* luôn trả cùng một câu để người lạ không dò được tài khoản */
+  if (name && !us[name].gmail) themYc_({ loai: 'qmk', username: name, ten: us[name].ten || name });
+  Utilities.sleep(500);
+  return { ok: true, msg: 'Nếu tài khoản có gắn Gmail, bạn bấm "Đăng nhập bằng Google" rồi đặt mật khẩu mới ở mục Tài khoản. Nếu không, yêu cầu đặt lại mật khẩu đã được gửi cho quản trị.' };
+}
+function yeuCauDs_(me) {
+  if (me.role !== 'admin') return { ok: false, msg: 'Chỉ quản trị xem được yêu cầu.' };
+  return { ok: true, ds: ycDs_() };
+}
+function layYc_(id) { var ds = ycDs_(), y = ds.filter(function (x) { return x.id === id; })[0]; return { ds: ds, y: y }; }
+function duyetYc_(o, me) {
+  if (me.role !== 'admin') return { ok: false, msg: 'Chỉ quản trị duyệt được yêu cầu.' };
+  var a = layYc_(String(o.id || ''));
+  if (!a.y) return { ok: false, msg: 'Yêu cầu này không còn (có thể quản trị khác đã xử lý).' };
+  var y = a.y, kq = {};
+  if (y.loai === 'qmk') {
+    var lock = LockService.getScriptLock(); lock.waitLock(10000);
+    try {
+      var us = users_(), u = us[y.username];
+      if (!u) kq = { ok: false, msg: 'Tài khoản ' + y.username + ' không còn.' };
+      else { var mk = mkTam_(); u.salt = Utilities.getUuid(); u.hash = hash_(mk, u.salt); u.mkTam = true; saveUsers_(us); kq = { ok: true, mk: mk, username: y.username }; }
+    } finally { lock.releaseLock(); }
+  } else {
+    kq = themTaiKhoan_({ gmail: y.gmail, ten: y.ten, role: o.role }, me);
+  }
+  if (kq.ok || /không còn|đã gắn/.test(kq.msg || '')) boYc_({ id: y.id }, me);
+  kq.yc = ycDs_();
+  return kq;
+}
+function boYc_(o, me) {
+  if (me.role !== 'admin') return { ok: false, msg: 'Chỉ quản trị xử lý được yêu cầu.' };
+  var lock = LockService.getScriptLock(); lock.waitLock(10000);
+  try { var ds = ycDs_().filter(function (x) { return x.id !== String(o.id || ''); }); ycLuu_(ds); return { ok: true, ds: ds }; } finally { lock.releaseLock(); }
+}
+function mkTam_() {
+  var bc = 'abcdefghjkmnpqrstuvwxyz23456789', h = (Utilities.getUuid() + Utilities.getUuid()).replace(/-/g, ''), s = '';
+  for (var i = 0; i < 8; i++) s += bc.charAt(parseInt(h.substr(i * 3, 3), 16) % bc.length);
+  return s;
 }
 function ganGmail_(o, me) {
   if (me.role !== 'admin') return { ok: false, msg: 'Chỉ quản trị gắn được Gmail.' };
@@ -519,15 +629,15 @@ function ganGmail_(o, me) {
 }
 /* H 23/12: ghi nhớ đăng nhập. Có ghi nhớ: phiên 90 ngày, tự gia hạn mỗi lần mở app (dùng đều thì không phải đăng nhập lại).
    Không ghi nhớ: phiên 1 ngày, trình duyệt chỉ giữ đến khi đóng thẻ. */
-function token_(name, khongNho) {
-  var exp = Date.now() + (khongNho ? 1 : 90) * 86400000, body = name + '|' + exp + (khongNho ? '' : '|n');
+function token_(name, khongNho, quaGoogle) {
+  var exp = Date.now() + (khongNho ? 1 : 90) * 86400000, body = name + '|' + exp + (khongNho ? '' : '|n') + (quaGoogle ? (khongNho ? '||g' : '|g') : '');
   var sig = Utilities.base64EncodeWebSafe(Utilities.computeHmacSha256Signature(body, secret_()));
   return Utilities.base64EncodeWebSafe(body) + '.' + sig;
 }
 function giaHan_(tok, u) {
   try { var b = Utilities.newBlob(Utilities.base64DecodeWebSafe(String(tok).split('.')[0])).getDataAsString().split('|');
     var con = +b[1] - Date.now();  /* phiên cũ trước 23/12 (30 ngày, 2 phần) coi như có ghi nhớ */
-    if ((b[2] === 'n' || (b.length === 2 && con > 1.5 * 86400000)) && con < 80 * 86400000) return token_(u.username); } catch (e) {}
+    if ((b[2] === 'n' || (b.length === 2 && con > 1.5 * 86400000)) && con < 80 * 86400000) return token_(u.username, false, b[3] === 'g'); } catch (e) {}
   return '';
 }
 function authUser_(tok) {
@@ -541,7 +651,9 @@ function authUser_(tok) {
   var bits = body.split('|');
   if (+bits[1] < Date.now()) return null;
   var us = users_(), u = us[bits[0]];
-  return u ? pub_(bits[0], u) : null;
+  if (!u) return null;
+  var r = pub_(bits[0], u); if (bits[3] === 'g') r.quaGoogle = true;
+  return r;
 }
 /* H 23/12: quản trị đổi được quyền Người dùng, Quản trị sau khi đã cấp; không tự hạ quyền mình, luôn còn ít nhất một quản trị */
 function doiQuyen_(o, me) {
@@ -575,7 +687,7 @@ function datKyHieu_(o, me) {
     return { ok: true, kh: v, user: pub_(name, us[name]) };
   } finally { lock.releaseLock(); }
 }
-function pub_(name, u) { return { username: name, ten: u.ten || name, kh: u.kh || '', choTen: !!u.choTen, coMk: !!u.hash, role: u.role, gmail: u.gmail || '', vao: u.vao || 0, cach: u.cach || '', bc: (u.role === 'admin' || u.role === 'pho') ? 'lap' : (u.bc || 'khong') }; }
+function pub_(name, u) { return { username: name, ten: u.ten || name, kh: u.kh || '', choTen: !!u.choTen, coMk: !!u.hash, mkTam: !!u.mkTam, role: u.role, gmail: u.gmail || '', vao: u.vao || 0, cach: u.cach || '', bc: (u.role === 'admin' || u.role === 'pho') ? 'lap' : (u.bc || 'khong') }; }
 function dsTaiKhoan_(me) {
   if (me.role !== 'admin') return { ok: false, msg: 'Chỉ quản trị xem được danh sách tài khoản.' };
   var us = users_();
@@ -624,9 +736,10 @@ function doiMatKhau_(o, me) {
   try {
     var us = users_(), u = us[me.username];
     if (!u) return { ok: false, msg: 'Không thấy tài khoản.' };
-    if (u.hash && u.hash !== hash_(String(o.cu || ''), u.salt)) return { ok: false, msg: 'Mật khẩu cũ chưa đúng.' };
+    /* vào bằng Google thì đặt mật khẩu mới không cần mật khẩu cũ (cách lấy lại mật khẩu khi có Gmail) */
+    if (u.hash && !me.quaGoogle && u.hash !== hash_(String(o.cu || ''), u.salt)) return { ok: false, msg: 'Mật khẩu cũ chưa đúng.' };
     checkPw_(o.moi);
-    u.salt = Utilities.getUuid(); u.hash = hash_(o.moi, u.salt); saveUsers_(us);
+    u.salt = Utilities.getUuid(); u.hash = hash_(o.moi, u.salt); delete u.mkTam; saveUsers_(us);
     return { ok: true };
   } finally { lock.releaseLock(); }
 }
