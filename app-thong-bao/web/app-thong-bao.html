@@ -512,7 +512,7 @@ function parseQD(T){
   m=T.match(/Điều 1\.(.*?)Điều 2\./);let d1=m?m[1].trim():'';d.dieu1=d1;if(!m)d.warn.push('dieu1');
   d.khac=[];/* Điều 1 có khoản chỉ cho xã dùng nguồn của mình (không bổ sung từ tỉnh), như QĐ 24672: thông báo chỉ lấy khoản xuất ngân sách tỉnh */
   if(/^Thống nhất/.test(d1)){const it=d1.split(/\s+(?=\d\.\s+\p{Lu})/u).slice(1).map(x=>x.trim());const bs=it.filter(x=>/^\d\.\s+Xuất ngân sách/.test(x)&&/bổ sung có mục tiêu/.test(x));
-    if(bs.length===1&&it.length>1){d.khac=it.filter(x=>x!==bs[0]).map(x=>{const m=x.match(/số tiền ([\d.]+) đồng/);return {txt:x.replace(/^\d\.\s+/,''),tien:m?soTien(m[1]):0}});d1=bs[0].replace(/^\d\.\s+/,'')}}
+    if(bs.length===1&&it.length>1){d.khac=it.filter(x=>x!==bs[0]).map(x=>{const m=x.match(/số tiền ([\d.]+) đồng/),k=x.match(/^(\d)\./);return {k:k?k[1]:'',txt:x.replace(/^\d\.\s+/,''),tien:m?soTien(m[1]):0}});d1=bs[0].replace(/^\d\.\s+/,'')}}
   m=d1.match(/\d\.\s*Bổ sung có mục tiêu năm \d{4} cho ngân sách [^,]+, số tiền ([\d.]+) đồng \(([^)]*)\)/)||d1.match(/số tiền ([\d.]+) đồng \(([^)]*)\)/);
   d.so_tien=m?soTien(m[1]):0;d.chu_qd=m?m[2]:'';if(!m)d.warn.push('so_tien');
   m=d1.match(/Tổng mức ngân sách tỉnh hỗ trợ dự án không vượt quá ([\d.]+)/);d.tong_muc=m?soTien(m[1]):null;
@@ -540,15 +540,22 @@ function khoanDieu1(d1){const t=d1.split('cụ thể như sau:').slice(1).join('
     const m=x.match(/(\d{1,3}(?:\.\d{3})+)\s*đồng,?\s*(?:để\s+)?(.+?)\.?$/);if(m)out.push({ten:upper1(m[2].replace(/^thực hiện\s+/,'')),tien:soTien(m[1])})});
   return out}
 
-/* Điều 1 chia nhiều khoản (1., 2., gạch đầu dòng): chép nguyên văn từng khoản để đưa vào thông báo một xã */
+/* Điều 1 chia nhiều khoản (1., 2., gạch đầu dòng): chép nguyên văn từng khoản để đưa vào thông báo một xã.
+   Khoản lồng điểm a), b) theo nguồn rồi mới tới gạch (QĐ 24984, H 23/12/2026): điểm a), b) đổi thành mục 1., 2.,
+   thêm ", số tiền" trước số tiền của mục, gạch ghi ": X đồng" (thay "là X đồng"), gạch giữa chấm phẩy, gạch cuối mục dấu chấm,
+   thêm chữ "số" khi QĐ sót trước số hiệu văn bản */
+const themSoVb=t=>t.replace(/(^|\s)(Nghị định|Nghị quyết|Thông tư|Quyết định|Công văn|Kết luận|Thông báo) (?=\d+\/)/g,'$1$2 số ');
 function chiTietDieu1(d1){const i=d1.indexOf('cụ thể như sau:');if(i<0)return [];
-  const t=d1.slice(i+15).trim();
-  const parts=t.split(/\s+(?=\d{1,2}\.\s+\p{Lu})|(?<=[:;.])\s+(?=-\s)/u).map(x=>x.trim()).filter(Boolean);
+  const t=d1.slice(i+15).trim();let nDiem=0;
+  const parts=t.split(/\s+(?=\d{1,2}\.\s+\p{Lu})|\s+(?=[a-zđ]\)\s+\p{Lu})|(?<=[:;.])\s+(?=-\s)/u).map(x=>x.trim()).filter(Boolean)
+    .map(x=>{if(/^[a-zđ]\)\s/.test(x)){x=(++nDiem)+'. '+x.replace(/^[a-zđ]\)\s+/,'');if(!/số tiền/.test(x))x=x.replace(/([^\s,])\s+(\d{1,3}(?:\.\d{3})+\s*đồng)/,'$1, số tiền $2')}
+      return themSoVb(x)});
+  if(nDiem)parts.forEach((x,j)=>{if(/^-\s/.test(x))parts[j]=x.replace(/\s+là\s+(\d{1,3}(?:\.\d{3})+\s*đồng)/,': $1').replace(/[;.,]?\s*$/,j+1<parts.length&&/^-\s/.test(parts[j+1])?';':'.')});
   const out=parts.map(x=>{const so=/^\d{1,2}\.\s/.test(x),m=x.match(/số tiền:?\s*(\d{1,3}(?:\.\d{3})+)\s*đồng/)||x.match(/(\d{1,3}(?:\.\d{3})+)\s*đồng[;.,]?\s*$/)||x.match(/(\d{1,3}(?:\.\d{3})+)\s*đồng\s+để\s/);
     const txt=x.split(' - ').join(' – ').replace(/^-\s+/,'- ').replace(/NĐ-CP CP\b/g,'NĐ-CP');/* QĐ 24662 gõ lặp "NĐ-CP CP" */
     let ten=txt.replace(/^(\d{1,2}\.|-)\s*/,'').replace(/(?::|\s+là)\s*\d{1,3}(?:\.\d{3})+\s*đồng[;.]?$/,'').replace(/^Kinh phí\s+/,'');
     if(so){const m2=txt.match(/đồng,?\s*(?:để\s+)?(.+?)[.:]?$/);if(m2)ten=m2[1]}
-    return {txt,so,tien:m?soTien(m[1]):0,ten,cha:so&&/cụ thể:?$/.test(txt)}});
+    return {txt,so,tien:m?soTien(m[1]):0,ten,cha:so&&(/cụ thể:?$/.test(txt)||/:$/.test(txt))}});
   if(out.length<2||!out.some(x=>x.tien))return [];
   out.forEach(x=>{x.la=!x.cha&&!!x.tien;x.dp=x.la?dpTheoQuyTac(x.txt):''});
   return out}
@@ -838,6 +845,7 @@ function veGon(){const el=$('#infoGon');if(!el)return;if(!S.Ds.length){el.innerH
   if(k==='vptu'){h+=r('Đơn vị',esc(o.dv||''),'#oDv');const thieuNg=(o.khoan||[]).filter(x=>!x.nguon).length;h+=r('Mã nguồn',thieuNg?'Còn '+thieuNg+' dòng chưa chọn mã nguồn':esc([...new Set(o.khoan.map(x=>x.nguon))].join(', ')),'[data-f="nguon"]',thieuNg>0)}
   else h+=r(k==='nhieu'?'Xã, phường':'Xã nhận',k==='nhieu'?d.ds_xa.length+' xã, phường'+(S.pl&&S.pl.length?' <small>phụ lục '+S.pl.length+' dòng</small>':''):esc(d.ds_xa[0]||''),null);
   h+=r('Số tiền','<b>'+fmt(tongTien())+' đồng</b> '+(S.Ds.every(x=>x.chu_ok)?'<span class="badge b-ok">khớp chữ</span>':'<span class="badge b-warn">chữ chưa khớp số</span>'),null);
+  S.Ds.forEach(x=>(x.khac||[]).forEach(c=>{h+=r('Không thông báo',(c.k?'Khoản '+esc(c.k)+': ':'')+esc(c.txt.length>140?c.txt.slice(0,140)+'...':c.txt)+(c.tien?' <b>'+fmt(c.tien)+' đồng</b>':'')+'<small>xã tự dùng nguồn của mình, không xuất ngân sách tỉnh, nên thông báo chỉ lấy phần xuất ngân sách tỉnh</small>',null)}));
   if(k==='mot'&&o.ct&&o.ct.length){const la=o.ct.filter(x=>x.la),g={};la.forEach(x=>{g[x.dp||'khong']=(g[x.dp||'khong']||0)+(+x.tien||0)});
     h+=r('Mã dự phòng',Object.keys(g).map(m=>(m==='khong'?'Không hạch toán':'<b>'+esc(m)+'</b>')+' '+fmt(g[m])).join('; ')+'<small>app tự chọn từng khoản theo quy tắc: NĐ 154 mã 023, còn lại 200</small>','[data-ct]')}
   else if(k!=='vptu'){chuyenDpCu(o);const sel=o.dps||[];h+=r('Mã dự phòng',sel.length?sel.map(m=>m==='khong'?'Không hạch toán':'<b>'+esc(m)+'</b>').join(', ')+(o.dpTu&&sel.length===1&&sel[0]===o.dpTu?'<small>app tự chọn theo quy tắc: '+(o.dpTu==='023'?'nội dung theo NĐ 154':'nội dung không theo NĐ 154')+'</small>':''):'Chưa chọn'+(o.dtc?'<small>quyết định có dự án đầu tư nên app hỏi bạn</small>':''),'[data-dp]',!sel.length)}
