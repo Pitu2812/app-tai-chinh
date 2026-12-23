@@ -427,6 +427,7 @@ function taoQuanTri_(o) {
 }
 function dangNhap_(o) {
   var us = users_(), name = normName_(o.username), u = us[name];
+  if (u && !u.hash) { Utilities.sleep(600); return { ok: false, msg: 'Tài khoản này chưa đặt mật khẩu, bạn bấm "Đăng nhập bằng Google" bên dưới.' }; }
   if (!u || u.hash !== hash_(String(o.password || ''), u.salt)) {
     Utilities.sleep(600);
     return { ok: false, msg: 'Sai tên đăng nhập hoặc mật khẩu.' };
@@ -434,10 +435,18 @@ function dangNhap_(o) {
   ghiLanVao_(name, 'mật khẩu');
   return { ok: true, tok: token_(name), user: pub_(name, u) };
 }
-function ghiLanVao_(name, cach) {
+function ghiLanVao_(name, cach, tenGoogle) {
   try {
     var lock = LockService.getScriptLock(); lock.waitLock(5000);
-    try { var us = users_(); if (us[name]) { us[name].vao = Date.now(); us[name].cach = cach; saveUsers_(us); } } finally { lock.releaseLock(); }
+    try {
+      var us = users_();
+      if (us[name]) {
+        us[name].vao = Date.now(); us[name].cach = cach;
+        /* H 23/12: tài khoản thêm bằng Gmail chưa có tên hiển thị thì lấy họ tên Google ở lần vào đầu; sau đó không tự đổi */
+        if (tenGoogle && (us[name].choTen || !us[name].ten)) { us[name].ten = String(tenGoogle).slice(0, 60); delete us[name].choTen; }
+        saveUsers_(us);
+      }
+    } finally { lock.releaseLock(); }
   } catch (e) {}
 }
 
@@ -469,7 +478,10 @@ function dnGoogle_(o) {
   c.put('dn_' + nonce, '1', 1200);
   var us = users_(), name = Object.keys(us).filter(function (n) { return normName_(us[n].gmail) === email; })[0];
   if (!name) return { ok: false, msg: 'Gmail ' + email + ' chưa được gắn với tài khoản nào. Bạn nhờ quản trị gắn ở mục Tài khoản.' };
-  ghiLanVao_(name, 'Google');
+  var tenG = '';
+  if (b[3]) { try { tenG = Utilities.newBlob(Utilities.base64DecodeWebSafe(b[3])).getDataAsString().replace(/\s+/g, ' ').trim(); } catch (e) { tenG = ''; } }
+  ghiLanVao_(name, 'Google', tenG);
+  us = users_();
   return { ok: true, tok: token_(name), user: pub_(name, us[name]) };
 }
 function ganGmail_(o, me) {
@@ -504,27 +516,41 @@ function authUser_(tok) {
   var us = users_(), u = us[bits[0]];
   return u ? pub_(bits[0], u) : null;
 }
-function pub_(name, u) { return { username: name, ten: u.ten || name, role: u.role, gmail: u.gmail || '', vao: u.vao || 0, cach: u.cach || '', bc: u.role === 'admin' ? 'lap' : (u.bc || 'khong') }; }
+function pub_(name, u) { return { username: name, ten: u.ten || name, choTen: !!u.choTen, coMk: !!u.hash, role: u.role, gmail: u.gmail || '', vao: u.vao || 0, cach: u.cach || '', bc: u.role === 'admin' ? 'lap' : (u.bc || 'khong') }; }
 function dsTaiKhoan_(me) {
   if (me.role !== 'admin') return { ok: false, msg: 'Chỉ quản trị xem được danh sách tài khoản.' };
   var us = users_();
   return { ok: true, ds: Object.keys(us).map(function (k) { return pub_(k, us[k]); }) };
 }
+/* H 23/12: chỉ Gmail là bắt buộc; trống tên đăng nhập thì lấy phần trước @ (trùng thì thêm số); trống mật khẩu thì chỉ vào bằng Google */
+function tuTenDn_(g, us) {
+  var goc = String(g).split('@')[0].toLowerCase().replace(/[^a-z0-9._-]/g, '').slice(0, 26);
+  if (goc.length < 3) goc = ('tk' + goc + 'xx').slice(0, 3);
+  var n = goc, i = 2;
+  while (us[n]) n = goc + (i++);
+  return n;
+}
 function themTaiKhoan_(o, me) {
   if (me.role !== 'admin') return { ok: false, msg: 'Chỉ quản trị thêm được tài khoản.' };
-  var name = normName_(o.username);
-  if (!/^[a-z0-9._-]{3,30}$/.test(name)) return { ok: false, msg: 'Tên đăng nhập 3 đến 30 ký tự, chỉ chữ không dấu, số, dấu chấm, gạch.' };
-  checkPw_(o.password);
+  var g = normName_(o.gmail), pw = String(o.password || '');
+  if (g && !/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/.test(g)) return { ok: false, msg: 'Gmail chưa đúng dạng, ví dụ ten@gmail.com.' };
+  if (!g && !normName_(o.username)) return { ok: false, msg: 'Bạn nhập Gmail của người đó (hoặc tên đăng nhập và mật khẩu nếu không dùng Google).' };
+  if (!g && !pw) return { ok: false, msg: 'Tài khoản không có Gmail thì cần mật khẩu.' };
+  if (pw) checkPw_(pw);
   var lock = LockService.getScriptLock(); lock.waitLock(10000);
   try {
     var us = users_();
-    if (us[name]) return { ok: false, msg: 'Tên đăng nhập này đã có.' };
-    var g = normName_(o.gmail);
     if (g) { var tr = Object.keys(us).filter(function (n) { return normName_(us[n].gmail) === g; })[0]; if (tr) return { ok: false, msg: 'Gmail này đã gắn cho tài khoản "' + tr + '". Một Gmail chỉ gắn được một tài khoản.' }; }
-    var salt = Utilities.getUuid();
-    us[name] = { salt: salt, hash: hash_(o.password, salt), role: o.role === 'admin' ? 'admin' : 'user', ten: String(o.ten || name).slice(0, 60), tao: Date.now(), gmail: g };
+    var name = normName_(o.username) || tuTenDn_(g, us);
+    if (!/^[a-z0-9._-]{3,30}$/.test(name)) return { ok: false, msg: 'Tên đăng nhập 3 đến 30 ký tự, chỉ chữ không dấu, số, dấu chấm, gạch.' };
+    if (us[name]) return { ok: false, msg: 'Tên đăng nhập này đã có.' };
+    var ten = String(o.ten || '').trim().slice(0, 60);
+    var u = { role: o.role === 'admin' ? 'admin' : 'user', ten: ten || name, tao: Date.now(), gmail: g };
+    if (!ten && g) u.choTen = true;
+    if (pw) { u.salt = Utilities.getUuid(); u.hash = hash_(pw, u.salt); }
+    us[name] = u;
     saveUsers_(us);
-    return dsTaiKhoan_(me);
+    var r = dsTaiKhoan_(me); r.moi = name; return r;
   } finally { lock.releaseLock(); }
 }
 function xoaTaiKhoan_(o, me) {
@@ -538,7 +564,8 @@ function doiMatKhau_(o, me) {
   var lock = LockService.getScriptLock(); lock.waitLock(10000);
   try {
     var us = users_(), u = us[me.username];
-    if (!u || u.hash !== hash_(String(o.cu || ''), u.salt)) return { ok: false, msg: 'Mật khẩu cũ chưa đúng.' };
+    if (!u) return { ok: false, msg: 'Không thấy tài khoản.' };
+    if (u.hash && u.hash !== hash_(String(o.cu || ''), u.salt)) return { ok: false, msg: 'Mật khẩu cũ chưa đúng.' };
     checkPw_(o.moi);
     u.salt = Utilities.getUuid(); u.hash = hash_(o.moi, u.salt); saveUsers_(us);
     return { ok: true };
