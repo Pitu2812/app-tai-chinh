@@ -40,7 +40,7 @@ function api(q) {
     var u = authUser_(o.tok);
     if (!u) return out_({ ok: false, err: 'auth', msg: 'Phiên đăng nhập đã hết, bạn đăng nhập lại nhé.' });
     switch (o.a) {
-      case 'me': return out_({ ok: true, user: u, ver: ver_() });
+      case 'me': return out_({ ok: true, user: u, ver: ver_(), tok: giaHan_(o.tok, u) });
       case 'mau': return out_(mau_());
       case 'luu': return out_(luu_(o, u));
       case 'quyTac': return out_(quyTac_());
@@ -452,7 +452,7 @@ function dangNhap_(o) {
     return { ok: false, msg: 'Sai tên đăng nhập hoặc mật khẩu.' };
   }
   ghiLanVao_(name, 'mật khẩu');
-  return { ok: true, tok: token_(name), user: pub_(name, u) };
+  return { ok: true, tok: token_(name, o.nho === false), user: pub_(name, u) };
 }
 function ghiLanVao_(name, cach, tenGoogle) {
   try {
@@ -501,7 +501,7 @@ function dnGoogle_(o) {
   if (b[3]) { try { tenG = Utilities.newBlob(Utilities.base64DecodeWebSafe(b[3])).getDataAsString().replace(/\s+/g, ' ').trim(); } catch (e) { tenG = ''; } }
   ghiLanVao_(name, 'Google', tenG);
   us = users_();
-  return { ok: true, tok: token_(name), user: pub_(name, us[name]) };
+  return { ok: true, tok: token_(name, o.nho === false), user: pub_(name, us[name]) };
 }
 function ganGmail_(o, me) {
   if (me.role !== 'admin') return { ok: false, msg: 'Chỉ quản trị gắn được Gmail.' };
@@ -517,10 +517,18 @@ function ganGmail_(o, me) {
     return dsTaiKhoan_(me);
   } finally { lock.releaseLock(); }
 }
-function token_(name) {
-  var exp = Date.now() + TB.SESSION_DAYS * 86400000, body = name + '|' + exp;
+/* H 23/12: ghi nhớ đăng nhập. Có ghi nhớ: phiên 90 ngày, tự gia hạn mỗi lần mở app (dùng đều thì không phải đăng nhập lại).
+   Không ghi nhớ: phiên 1 ngày, trình duyệt chỉ giữ đến khi đóng thẻ. */
+function token_(name, khongNho) {
+  var exp = Date.now() + (khongNho ? 1 : 90) * 86400000, body = name + '|' + exp + (khongNho ? '' : '|n');
   var sig = Utilities.base64EncodeWebSafe(Utilities.computeHmacSha256Signature(body, secret_()));
   return Utilities.base64EncodeWebSafe(body) + '.' + sig;
+}
+function giaHan_(tok, u) {
+  try { var b = Utilities.newBlob(Utilities.base64DecodeWebSafe(String(tok).split('.')[0])).getDataAsString().split('|');
+    var con = +b[1] - Date.now();  /* phiên cũ trước 23/12 (30 ngày, 2 phần) coi như có ghi nhớ */
+    if ((b[2] === 'n' || (b.length === 2 && con > 1.5 * 86400000)) && con < 80 * 86400000) return token_(u.username); } catch (e) {}
+  return '';
 }
 function authUser_(tok) {
   if (!tok) return null;
