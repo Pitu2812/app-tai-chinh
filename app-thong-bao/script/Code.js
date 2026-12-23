@@ -59,6 +59,7 @@ function api(q) {
       case 'bcTrang': return out_(bcTrang_(u));
       case 'datQuyenBc': return out_(datQuyenBc_(o, u));
       case 'doiQuyen': return out_(doiQuyen_(o, u));
+      case 'datKyHieu': return out_(datKyHieu_(o, u));
       case 'dsTaiKhoan': return out_(dsTaiKhoan_(u));
       case 'themTaiKhoan': return out_(themTaiKhoan_(o, u));
       case 'xoaTaiKhoan': return out_(xoaTaiKhoan_(o, u));
@@ -550,7 +551,23 @@ function doiQuyen_(o, me) {
     return dsTaiKhoan_(me);
   } finally { lock.releaseLock(); }
 }
-function pub_(name, u) { return { username: name, ten: u.ten || name, choTen: !!u.choTen, coMk: !!u.hash, role: u.role, gmail: u.gmail || '', vao: u.vao || 0, cach: u.cach || '', bc: (u.role === 'admin' || u.role === 'pho') ? 'lap' : (u.bc || 'khong') }; }
+/* H duyệt 12:00 23/12: ký hiệu người soạn ở dòng "Lưu: VT, NS, <ký hiệu>." theo từng tài khoản; tự đặt, quản trị sửa được cho người khác */
+function datKyHieu_(o, me) {
+  var name = normName_(o.username || me.username);
+  if (name !== me.username && me.role !== 'admin') return { ok: false, msg: 'Chỉ quản trị đặt được ký hiệu cho người khác.' };
+  var v = String(o.kh || '').replace(/\s+/g, ' ').trim().replace(/[.;,]+$/, '');
+  if (v.length > 30) return { ok: false, msg: 'Ký hiệu tối đa 30 ký tự.' };
+  if (/[<>]/.test(v)) return { ok: false, msg: 'Ký hiệu không dùng dấu < >.' };
+  var lock = LockService.getScriptLock(); lock.waitLock(10000);
+  try {
+    var us = users_();
+    if (!us[name]) return { ok: false, msg: 'Không thấy tài khoản ' + name + '.' };
+    if (v) us[name].kh = v; else delete us[name].kh;
+    saveUsers_(us);
+    return { ok: true, kh: v, user: pub_(name, us[name]) };
+  } finally { lock.releaseLock(); }
+}
+function pub_(name, u) { return { username: name, ten: u.ten || name, kh: u.kh || '', choTen: !!u.choTen, coMk: !!u.hash, role: u.role, gmail: u.gmail || '', vao: u.vao || 0, cach: u.cach || '', bc: (u.role === 'admin' || u.role === 'pho') ? 'lap' : (u.bc || 'khong') }; }
 function dsTaiKhoan_(me) {
   if (me.role !== 'admin') return { ok: false, msg: 'Chỉ quản trị xem được danh sách tài khoản.' };
   var us = users_();
