@@ -322,6 +322,20 @@ nav.menu .cnt.do{background:#c0392b;color:#fff}.ycBan{margin:0 0 12px}
 .tdLoc .f.qd{max-width:150px}
 table.so{width:100%;border-collapse:collapse;font-size:14px}
 table.so td,table.so th{border:0;border-bottom:1px solid #e3e9f1}
+table.so .ctMui{border:1px solid #c6d2e0;background:#fff;border-radius:6px;width:22px;height:22px;display:inline-grid;place-items:center;padding:0;margin:-2px 8px 0 0;vertical-align:middle;cursor:pointer;color:#33506e;transition:transform .15s}
+table.so .ctMui.mo{transform:rotate(90deg);background:#e8f0fb;border-color:#9db7d8;color:#0f5fb0}
+table.so .ctDem{margin-left:30px}
+table.so tr.ctCon td{background:#f7fafd;border-bottom:1px solid #e3e9f1;padding-top:4px;padding-bottom:8px}
+table.so tr.ctCon ul{list-style:none;margin:0;padding:0}table.so tr.ctCon li{padding:3px 0;font-size:13px;line-height:1.35;min-height:24px}
+table.so tr.ctCon td:nth-child(2) li{padding-left:30px;position:relative}table.so tr.ctCon td:nth-child(2) li:before{content:'';position:absolute;left:12px;top:11px;width:8px;border-top:1px solid #9db7d8}
+.tdBar{display:flex;justify-content:flex-end;gap:8px;margin:0 0 8px}.tdBar:empty{display:none}
+table.so tr.vbCha{cursor:pointer}table.so tr.vbCha:hover td{background:#f5f9fe}table.so tr.vbCha.mo td{background:#eef4fb;border-bottom-color:#c9d8ea}
+table.so tr.vbCha td.nw{display:table-cell}table.so .vbQd{display:inline-block;vertical-align:top}
+table.so .vbMui{border:1px solid #c6d2e0;background:#fff;border-radius:6px;width:22px;height:22px;display:inline-grid;place-items:center;padding:0;margin:0 8px 0 0;vertical-align:top;cursor:pointer;color:#33506e;transition:transform .15s}
+table.so .vbMui.mo{transform:rotate(90deg);background:#0f5fb0;border-color:#0f5fb0;color:#fff}
+table.so .vbSl{font-weight:600;color:#0f5fb0}
+table.so tr.vbCon td{background:#fbfcfe;font-size:13.5px}table.so tr.vbCon td.vbNhanh{position:relative}table.so tr.vbCon td.vbNhanh:before{content:'';position:absolute;left:21px;top:0;bottom:0;border-left:2px solid #c9d8ea}
+@media (prefers-reduced-motion:reduce){table.so .vbMui,table.so .ctMui{transition:none}}
 table.so tr.nh td{background:#f1f5fa;font-weight:700}
 table.so tr.tc td{font-weight:700;border-top:2px solid #26384f;background:#fafcfe}
 table.so td .mut{font-size:12px}
@@ -1120,7 +1134,7 @@ async function veTaiKhoan(){const b=$('#tkBody'),coMk=S.user.coMk!==false;let h=
     const yc=S.yc||[];
     if(yc.length)h+='<h3 style="font-size:15px;margin:18px 0 6px">Yêu cầu chờ duyệt <span class="badge b-bad">'+yc.length+'</span></h3><div class="scroll"><table class="t"><thead><tr><th>Loại</th><th>Họ tên</th><th>Gmail / tên đăng nhập</th><th>Phòng, đơn vị</th><th>Gửi lúc</th><th></th></tr></thead><tbody>'+yc.map(y=>'<tr><td>'+({dk:'Đăng ký',dkg:'Đăng ký (qua Google)',qmk:'Quên mật khẩu'})[y.loai]+'</td><td>'+esc(y.ten||'')+'</td><td>'+(y.loai==='qmk'?esc(y.username)+' <span class="mut">(không có Gmail)</span>':esc(y.gmail)+(y.loai==='dkg'?' <span class="badge b-ok">Gmail đã xác thực</span>':''))+'</td><td>'+esc(y.dv||'')+'</td><td style="white-space:nowrap">'+esc(gio(y.t))+'</td><td style="white-space:nowrap"><div class="row" style="gap:6px;flex-wrap:nowrap">'+(y.loai==='qmk'?'<button class="btn ghost sm" data-ycok="'+y.id+'">Đặt lại mật khẩu</button><button class="btn ghost sm" data-ycbo="'+y.id+'">Bỏ qua</button>':'<select data-ycq="'+y.id+'">'+['user','pho','admin'].map(v=>'<option value="'+v+'">'+TEN_QUYEN[v]+'</option>').join('')+'</select><button class="btn ghost sm" data-ycok="'+y.id+'">Duyệt</button><button class="btn ghost sm" data-ycbo="'+y.id+'">Từ chối</button>')+'</div></td></tr>').join('')+'</tbody></table></div><div id="ycMsg"></div>';
     const ds=r.ds||[],demTen={};ds.forEach(u=>{const k=boDau(u.ten);demTen[k]=(demTen[k]||0)+1});
-    h+='<h3 style="font-size:15px;margin:18px 0 6px">Các tài khoản</h3><div class="scroll"><table class="t"><thead><tr><th>Tên đăng nhập</th><th>Tên hiển thị</th><th>Gmail đăng nhập Google <span class="i" tabindex="0" data-tip="Gắn Gmail thì người đó bấm Đăng nhập bằng Google là vào thẳng tài khoản này. Một Gmail chỉ gắn được một tài khoản. Để trống là bỏ gắn.">i</span></th><th>Mật khẩu</th><th>Quyền <span class="i" tabindex="0" data-tip="Quản trị: đủ mọi việc. Phó quản trị: dùng như quản trị (soạn, xuất, sửa danh mục xã và nguồn, Báo cáo thu chi đủ quyền) nhưng không sửa được nguyên tắc cốt lõi (nguyên tắc kiểm tra, quy tắc mã dự phòng), không cấp tài khoản, không theo dõi hồ sơ các tài khoản. Người dùng: soạn, xuất văn bản của mình. Đổi quyền lúc nào cũng được, không đổi quyền của chính mình.">i</span></th><th>Báo cáo thu chi <span class="i" tabindex="0" data-tip="Mục Báo cáo thu chi dùng chung dữ liệu với app tài chính. Lập báo cáo: nạp, lưu, xuất. Chỉ xem: xem, tải về, không lưu. Không dùng: không thấy mục này. Quản trị luôn đủ quyền.">i</span></th><th>Ký hiệu dòng Lưu</th><th>Lần vào gần nhất</th><th></th></tr></thead><tbody>'+ds.map(u=>'<tr><td>'+esc(u.username)+'</td><td>'+(u.choTen?'<span class="mut">(chờ vào lần đầu)</span>':esc(u.ten))+(!u.choTen&&demTen[boDau(u.ten)]>1?' <span class="mut">('+esc(u.username)+')</span> <span class="badge b-warn">trùng tên</span>':'')+'</td><td><div class="row" style="gap:6px;flex-wrap:nowrap"><input data-gm="'+esc(u.username)+'" value="'+esc(u.gmail||'')+'" placeholder="ten@gmail.com" style="min-width:200px"><button class="btn ghost sm" data-gml="'+esc(u.username)+'">Lưu</button></div></td><td>'+(u.coMk===false?'<span class="mut">không dùng, vào bằng Google</span>':'có')+'</td><td>'+(u.username===S.user.username?TEN_QUYEN[u.role]+' <span class="mut">(bạn)</span>':'<select data-role="'+esc(u.username)+'" style="min-width:150px">'+['user','pho','admin'].map(v=>'<option value="'+v+'"'+((TEN_QUYEN[u.role]?u.role:'user')===v?' selected':'')+'>'+TEN_QUYEN[v]+'</option>').join('')+'</select>')+'</td><td>'+(u.role==='admin'||u.role==='pho'?'<span class="mut">Đủ quyền</span>':'<select data-bcq="'+esc(u.username)+'">'+[['lap','Lập báo cáo'],['xem','Chỉ xem'],['khong','Không dùng']].map(x=>'<option value="'+x[0]+'"'+((u.bc||'khong')===x[0]?' selected':'')+'>'+x[1]+'</option>').join('')+'</select>')+'</td><td><input data-khu="'+esc(u.username)+'" maxlength="30" value="'+esc(u.kh||'')+'" placeholder="chưa đặt" style="width:110px"></td><td>'+(u.vao?esc(gio(u.vao))+' · '+esc(u.cach||''):'<span class="mut">chưa vào</span>')+'</td><td>'+(u.username!==S.user.username?'<button class="btn ghost" data-xtk="'+esc(u.username)+'" style="padding:2px 8px">Xoá</button>':'')+'</td></tr>').join('')+'</tbody></table></div><div id="gmMsg"></div>'+
+    h+='<h3 style="font-size:15px;margin:18px 0 6px">Các tài khoản</h3><div class="scroll"><table class="t"><thead><tr><th>Tên đăng nhập</th><th>Tên hiển thị</th><th>Gmail đăng nhập Google <span class="i" tabindex="0" data-tip="Gắn Gmail thì người đó bấm Đăng nhập bằng Google là vào thẳng tài khoản này. Một Gmail chỉ gắn được một tài khoản. Để trống là bỏ gắn.">i</span></th><th>Mật khẩu</th><th>Quyền <span class="i" tabindex="0" data-tip="Quản trị: đủ mọi việc. Phó quản trị: dùng như quản trị (soạn, xuất, sửa danh mục xã và nguồn, Báo cáo thu chi đủ quyền) nhưng không thấy Nguyên tắc kiểm tra, không sửa quy tắc mã dự phòng, không cấp tài khoản, không theo dõi hồ sơ các tài khoản. Người dùng: soạn, xuất văn bản của mình. Đổi quyền lúc nào cũng được, không đổi quyền của chính mình.">i</span></th><th>Báo cáo thu chi <span class="i" tabindex="0" data-tip="Mục Báo cáo thu chi dùng chung dữ liệu với app tài chính. Lập báo cáo: nạp, lưu, xuất. Chỉ xem: xem, tải về, không lưu. Không dùng: không thấy mục này. Quản trị luôn đủ quyền.">i</span></th><th>Ký hiệu dòng Lưu</th><th>Lần vào gần nhất</th><th></th></tr></thead><tbody>'+ds.map(u=>'<tr><td>'+esc(u.username)+'</td><td>'+(u.choTen?'<span class="mut">(chờ vào lần đầu)</span>':esc(u.ten))+(!u.choTen&&demTen[boDau(u.ten)]>1?' <span class="mut">('+esc(u.username)+')</span> <span class="badge b-warn">trùng tên</span>':'')+'</td><td><div class="row" style="gap:6px;flex-wrap:nowrap"><input data-gm="'+esc(u.username)+'" value="'+esc(u.gmail||'')+'" placeholder="ten@gmail.com" style="min-width:200px"><button class="btn ghost sm" data-gml="'+esc(u.username)+'">Lưu</button></div></td><td>'+(u.coMk===false?'<span class="mut">không dùng, vào bằng Google</span>':'có')+'</td><td>'+(u.username===S.user.username?TEN_QUYEN[u.role]+' <span class="mut">(bạn)</span>':'<select data-role="'+esc(u.username)+'" style="min-width:150px">'+['user','pho','admin'].map(v=>'<option value="'+v+'"'+((TEN_QUYEN[u.role]?u.role:'user')===v?' selected':'')+'>'+TEN_QUYEN[v]+'</option>').join('')+'</select>')+'</td><td>'+(u.role==='admin'||u.role==='pho'?'<span class="mut">Đủ quyền</span>':'<select data-bcq="'+esc(u.username)+'">'+[['lap','Lập báo cáo'],['xem','Chỉ xem'],['khong','Không dùng']].map(x=>'<option value="'+x[0]+'"'+((u.bc||'khong')===x[0]?' selected':'')+'>'+x[1]+'</option>').join('')+'</select>')+'</td><td><input data-khu="'+esc(u.username)+'" maxlength="30" value="'+esc(u.kh||'')+'" placeholder="chưa đặt" style="width:110px"></td><td>'+(u.vao?esc(gio(u.vao))+' · '+esc(u.cach||''):'<span class="mut">chưa vào</span>')+'</td><td>'+(u.username!==S.user.username?'<button class="btn ghost" data-xtk="'+esc(u.username)+'" style="padding:2px 8px">Xoá</button>':'')+'</td></tr>').join('')+'</tbody></table></div><div id="gmMsg"></div>'+
       '<h3 style="font-size:15px;margin:14px 0 6px">Thêm tài khoản</h3><p class="mut" style="margin:0 0 6px;font-size:13.5px">Chỉ cần nhập Gmail và chọn quyền. Tên đăng nhập app tự lấy phần trước @, tên hiển thị lấy họ tên Google khi người đó vào lần đầu, không cần mật khẩu (người đó bấm Đăng nhập bằng Google).</p><div class="fields"><label class="f">Gmail<input id="tkGm" placeholder="ten@gmail.com"></label><label class="f">Quyền<select id="tkRole"><option value="user">Người dùng</option><option value="pho">Phó quản trị</option><option value="admin">Quản trị</option></select></label><label class="f">Tên đăng nhập (không bắt buộc)<input id="tkTen" placeholder="tự lấy từ Gmail"></label><label class="f">Tên hiển thị (không bắt buộc)<input id="tkHt" placeholder="tự lấy từ Google"></label><label class="f">Mật khẩu (không bắt buộc)<input type="password" id="tkPw" placeholder="trống = chỉ vào bằng Google"></label></div><button class="btn sec" id="btnTk" style="margin-top:8px">Thêm</button><div id="tkMsg"></div>'}
   b.innerHTML=h;
   $('#btnPw').onclick=async()=>{const r=await api({a:'doiMatKhau',cu:$('#pwCu').value,moi:$('#pwMoi').value});$('#pwMsg').innerHTML='<div class="msg '+(r.ok?'ok':'bad')+'">'+(r.ok?(S.user.coMk===false?'Đã đặt mật khẩu.':'Đã đổi mật khẩu.'):esc(r.msg))+'</div>';if(r.ok){S.user.coMk=true;S.user.mkTam=false}};
@@ -1164,7 +1178,7 @@ function veQuenMk(coTk){S.chuaCo=null;khungPhu('Quên mật khẩu','<label clas
   $('#phLai').onclick=()=>veDangNhap(coTk);
   $('#phBtn').onclick=async()=>{$('#phBtn').disabled=true;const r=await api({a:'quenMk',ten:$('#qmTen').value}).catch(e=>({ok:false,msg:e.message||String(e)}));
     $('#phMsg').innerHTML='<div class="msg '+(r.ok?'ok':'bad')+'">'+esc(r.msg)+'</div>';if(!r.ok)$('#phBtn').disabled=false}}
-async function vaoApp(user){S.user=user;$('#login').classList.add('hide');$('#appRoot').classList.remove('hide');$('#who').textContent=user.ten+(user.role==='admin'?' · quản trị':user.role==='pho'?' · phó quản trị':'');{const ok=user.role==='admin'||user.role==='pho'||(user.bc&&user.bc!=='khong');$('#mnBc').classList.toggle('hide',!ok);$('#grpBc').classList.toggle('hide',!ok)}
+async function vaoApp(user){S.user=user;$('#login').classList.add('hide');$('#appRoot').classList.remove('hide');$('#who').textContent=user.ten+(user.role==='admin'?' · quản trị':user.role==='pho'?' · phó quản trị':'');{const ok=user.role==='admin'||user.role==='pho'||(user.bc&&user.bc!=='khong');$('#mnBc').classList.toggle('hide',!ok);$('#grpBc').classList.toggle('hide',!ok)}document.querySelector('#tabs [data-t="quytac"]').classList.toggle('hide',user.role!=='admin');
   if(!S.mau){const r=await api({a:'mau'});if(!r.ok){toast(r.msg||'Không tải được mẫu',8000);return}S.mau=r;r.danhMuc.forEach(x=>S.dmIdx[xaKey(x.ten)]=x)}
   await Promise.all([taiQuyTac(),taiDmChung()]);veNav();go(ls('the')||'home');taiNhapMayChu();
   if(user.mkTam)toast('Bạn đang dùng mật khẩu tạm do quản trị đặt lại. Bạn đổi mật khẩu mới ở mục Tài khoản nhé.',10000);
@@ -1215,7 +1229,7 @@ const gio=t=>new Date(t).toLocaleString('vi-VN',{hour:'2-digit',minute:'2-digit'
 const PH={};document.querySelectorAll('section[id^="t-"] > .pageh').forEach(p=>{const h=p.querySelector('h2');if(!h)return;PH[p.parentNode.id.slice(2)]={h:h.textContent,s:(p.querySelector('p')||{}).textContent||'',row:p.querySelector(':scope > .row'),p};p.classList.add('lenTop')});
 function topCua(t){const a=$('#topAct');[...a.children].forEach(c=>{const o=Object.values(PH).find(x=>x.row===c);if(o)o.p.appendChild(c);else c.remove()});
   const o=PH[t];$('header.top').classList.toggle('coH',!!o);if(o){$('#crumb').innerHTML='<span class="topH">'+esc(o.h)+'</span><span class="topS">'+esc(o.s)+'</span>';if(o.row)a.appendChild(o.row)}}
-function go(t){if(!THE[t])t='home';
+function go(t){if(!THE[t])t='home';if(t==='quytac'&&!laQT())t='home';
   Object.keys(THE).forEach(k=>{const el=$('#t-'+k);if(el)el.classList.toggle('hide',k!==t)});
   document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
   $('#crumb').innerHTML='<b>'+esc(THE[t])+'</b>'+(t==='soan'&&S.Ds.length?' · '+esc(tieuDe()):'');
@@ -1267,7 +1281,7 @@ function veDs(arr,el,rong){if(!arr.length){el.innerHTML='<div class="empty">'+ro
 function khop(r,q){return !q||boDau([r.ten,(r.names||[]).join(' '),fmt(r.tien),String(r.tien)].join(' | ')).includes(q)}
 function veHome(){const ds=dsNhap(),q=boDau($('#qAll').value||''),nhap=ds.filter(r=>!r.xuat).length,xuat=ds.length-nhap;
   const qd=new Set([].concat(...ds.map(r=>(r.Ds||[]).map(d=>d.so)))).size,qt=(S.qt||[]).filter(r=>r.bat).length;
-  $('#tiles').innerHTML=[[nhap,'Bản nháp đang soạn','#d98a00'],[xuat,'Đã xuất Word, Excel','#1f9d63'],[qd,'Quyết định đã đọc','#0f5fb0'],[qt,'Nguyên tắc kiểm tra đang bật','#8a6fd1']].map(x=>'<div class="tile" style="--c:'+x[2]+'"><b>'+x[0]+'</b><span>'+x[1]+'</span></div>').join('');
+  $('#tiles').innerHTML=[[nhap,'Bản nháp đang soạn','#d98a00'],[xuat,'Đã xuất Word, Excel','#1f9d63'],[qd,'Quyết định đã đọc','#0f5fb0']].concat(laQT()?[[qt,'Nguyên tắc kiểm tra đang bật','#8a6fd1']]:[]).map(x=>'<div class="tile" style="--c:'+x[2]+'"><b>'+x[0]+'</b><span>'+x[1]+'</span></div>').join('');
   veDs(ds.filter(r=>khop(r,q)).slice(0,q?40:8),$('#homeList'),q?'Không có bản nào khớp "'+esc($('#qAll').value)+'".':'Chưa có bản nào. Bấm <b>Thông báo mới</b> để bắt đầu.');
   let h='';if(q&&S.mau){const xs=S.mau.danhMuc.filter(x=>boDau(x.ten+' | '+x.ky+' | '+x.pgd).includes(q)).slice(0,6);
     if(xs.length)h='<h3 style="font-size:14px;margin:14px 0 6px">Trong danh mục xã, phường</h3><div class="scroll"><table class="t"><thead><tr><th>Xã, phường</th><th>Phòng giao dịch Kho bạc</th><th>PGĐ ký</th></tr></thead><tbody>'+xs.map(x=>'<tr><td>'+esc(x.ten)+'</td><td>'+esc(x.pgd)+'</td><td>'+esc(x.ky)+'</td></tr>').join('')+'</tbody></table></div>'}
@@ -1466,18 +1480,18 @@ function veDanhMuc(){document.querySelectorAll('#dmTabs button').forEach(b=>b.cl
 function timNguon(t){const s=chuanQt(t||'');let best=null,bi=1e9;(S.dmNguon||NGUON_MAC_DINH).forEach(e=>{if(!e.tu_khoa||!e.chuoi)return;const i=s.indexOf(chuanQt(e.tu_khoa));if(i>=0&&i<bi){bi=i;best=e}});return best}
 function chuoiXa(x,dp){const p=String(x.chuoi||'').split('.');if(p.length!==12)return '';p[11]=dp&&dp!=='khong'?dp:'000';return p.join('.')}
 function nhomTabmis1(x,tenx,d,cb){if(!x||!x.chuoi)return null;
-  const G=[],them=(ngTxt,dp,tien)=>{const ng=timNguon(ngTxt)||nguonChon(),key=ng?ng.ten:'?'+ngTxt;let g=G.find(g=>g.key===key);if(!g)G.push(g={key,ng,txt:ngTxt,tien:0,con:[]});g.tien+=tien;let c=g.con.find(c=>c.dp===dp);if(!c)g.con.push(c={dp,tien:0});c.tien+=tien};
+  const G=[],them=(ngTxt,dp,tien,nd)=>{const ng=timNguon(ngTxt)||nguonChon(),key=ng?ng.ten:'?'+ngTxt;let g=G.find(g=>g.key===key);if(!g)G.push(g={key,ng,txt:ngTxt,tien:0,con:[]});g.tien+=tien;let c=g.con.find(c=>c.dp===dp);if(!c)g.con.push(c={dp,tien:0,ds:[]});c.tien+=tien;if(nd)c.ds.push({nd:upper1(String(nd).replace(/^(Kinh phí\s+)?/,'Kinh phí ').replace(/^Kinh phí (Kinh phí )/,'$1').trim()),tien})};
   const loi=cb(them)||[];return {x,tenx,G,d,loi,tien:G.reduce((a,g)=>a+g.tien,0)}}
 function nguonChon(){const t=S.o&&S.o.tmNguon;return t?(S.dmNguon||NGUON_MAC_DINH).find(e=>e.ten===t&&e.chuoi)||null:null}
 function dsTabmis(){if(!S.Ds.length||!['mot','nhieu'].includes(S.kind))return [];const d=S.Ds[0],o=S.o,ngChung=o.nguon||d.nguon||'';
   if(S.kind==='mot'){const x=dmXa(d.ds_xa[0]);if(!x)return [];const r=nhomTabmis1(x,x.cap+' '+d.ds_xa[0],d,them=>{
-      if(o.ct&&o.ct.length){let cha=null;o.ct.forEach(it=>{if(it.so)cha=it;if(!it.la)return;const t=(cha&&cha.txt)||it.txt;them(timNguon(t)?t:(timNguon(it.txt)?it.txt:ngChung),it.dp||'khong',it.tien)})}
-      else{chuyenDpCu(o);const c=(o.dps||[]).filter(m=>m!=='khong');if(c.length>1)c.forEach(m=>them(ngChung,m,(o.dpTien||{})[m]||0));else them(ngChung,c[0]||'khong',d.so_tien)}});
+      if(o.ct&&o.ct.length){let cha=null;o.ct.forEach(it=>{if(it.so)cha=it;if(!it.la)return;const t=(cha&&cha.txt)||it.txt;them(timNguon(t)?t:(timNguon(it.txt)?it.txt:ngChung),it.dp||'khong',it.tien,it.ten)})}
+      else{chuyenDpCu(o);const c=(o.dps||[]).filter(m=>m!=='khong');if(c.length>1)c.forEach(m=>them(ngChung,m,(o.dpTien||{})[m]||0,o.muc_dich||d.muc_dich));else them(ngChung,c[0]||'khong',d.so_tien,o.muc_dich||d.muc_dich)}});
     if(r)r.ktra=d.so_tien;return r?[r]:[]}
   chuyenDpCu(o);const c=(o.dps||[]).filter(m=>m!=='khong'),out=[];
   (S.pl||[]).forEach(p=>{const tien=+p.tien||0;if(!tien)return;const x=dmXa(p.ten);
     if(!x){out.push({x:null,tenx:p.ten,G:[],d,loi:['Chưa thấy "'+p.ten+'" trong danh mục 96 xã.'],tien});return}
-    const r=nhomTabmis1(x,x.cap+' '+String(x.ten||p.ten).replace(/^(xã|phường)\s+/i,''),d,them=>{if(c.length>1)return ['Thông báo nhiều xã đang tích nhiều mã dự phòng; phiếu từng xã cần một mã. Bạn để một mã (hoặc Không hạch toán).'];them(ngChung,c[0]||'khong',tien)});
+    const r=nhomTabmis1(x,x.cap+' '+String(x.ten||p.ten).replace(/^(xã|phường)\s+/i,''),d,them=>{if(c.length>1)return ['Thông báo nhiều xã đang tích nhiều mã dự phòng; phiếu từng xã cần một mã. Bạn để một mã (hoặc Không hạch toán).'];them(ngChung,c[0]||'khong',tien,o.muc_dich||d.muc_dich)});
     if(r){r.ktra=tien;out.push(r)}else out.push({x,tenx:x.ten||p.ten,G:[],d,loi:['Xã chưa có chuỗi mã trong danh mục.'],tien})});
   return out}
 function nhomTabmis(){const l=dsTabmis();return l.length?l[0]:null}
@@ -1534,7 +1548,7 @@ const thangCua=t=>{const d=new Date(t);return pad2(d.getMonth()+1)+'/'+d.getFull
 /* ----- mục Theo dõi: sổ chung trên máy chủ (KK37, H duyệt 07:14 22/12/2026) -----
    Mỗi thông báo xuất xong ghi một bản ghi vào sổ chung (mọi tài khoản cùng thấy).
    Mỗi dòng là một khoản theo nguồn kinh phí và mã dự phòng; VPTU tách thẻ Đơn vị. */
-const TD={ds:null,gom:'loai',loc:{},dang:false};
+const TD={ds:null,gom:'loai',loc:{},dang:false,mo:new Set(),moVb:new Set()};
 const maNg=ng=>ng&&ng.chuoi?(ng.chuoi.split('.')[7]||''):'';
 const tenNg=ng=>ng?(ng.ten==='Dự phòng'?'Dự phòng ngân sách tỉnh':ng.ten==='Cải cách tiền lương'?'Cải cách tiền lương tỉnh':ng.ten)+(maNg(ng)?' ('+maNg(ng)+')':''):'Chưa rõ nguồn';
 function dongSo(){const d=S.Ds[0]||{},o=S.o||{},rows=[];
@@ -1542,7 +1556,7 @@ function dongSo(){const d=S.Ds[0]||{},o=S.o||{},rows=[];
   else{const L=dsTabmis();
     L.forEach((r,i)=>{const x=r.x||{},pk=S.kind==='mot'?(o.ky||x.ky||''):(x.ky||''),xa=upper1(r.tenx||'');
       if(!r.G.length){rows.push({p:i,xa,pgd:pk,ng:'Chưa rõ nguồn',dp:'',tien:r.tien||0});return}
-      r.G.forEach(g=>g.con.forEach(cc=>rows.push({p:i,xa,pgd:pk,ng:tenNg(g.ng),dp:cc.dp==='khong'?'':cc.dp,tien:cc.tien,bt:butToan(r.G,i)})))});
+      r.G.forEach(g=>g.con.forEach(cc=>rows.push({p:i,xa,pgd:pk,ng:tenNg(g.ng),dp:cc.dp==='khong'?'':cc.dp,tien:cc.tien,bt:butToan(r.G,i),ct:(cc.ds||[]).map(x=>({nd:x.nd,tien:x.tien}))})))});
     if(!L.length){const ph=dpPhan({kind:S.kind,o,Ds:S.Ds}),xa=S.kind==='nhieu'?(d.ds_xa||[]).length+' xã, phường':'Xã '+((d.ds_xa||[])[0]||'');
       Object.keys(ph).forEach(m=>rows.push({p:0,xa,pgd:o.ky||'',ng:'Chưa rõ nguồn',dp:m==='khong'?'':m,tien:ph[m]}))}
     if(S.kind==='mot'&&o.tmId)rows.forEach(r=>r.soGd=o.tmId)}
@@ -1552,7 +1566,7 @@ function ghiSo(){if(!S.nhapId||!S.Ds.length)return;let rec;try{rec=dongSo()}catc
   api({a:'soGhi',rec}).then(r=>{if(r&&r.ok&&r.rec&&TD.ds){const i=TD.ds.findIndex(x=>x.id===r.rec.id);if(i>=0)TD.ds[i]=r.rec}}).catch(()=>{})}
 function soTuNhap(r){const bk={kind:S.kind,Ds:S.Ds,o:S.o,pl:S.pl,nhapId:S.nhapId,xuat:S.xuat};
   try{Object.assign(S,{kind:r.kind,Ds:r.Ds,o:r.o,pl:r.pl||[],nhapId:r.id,xuat:r.xuat});const x=dongSo();x.tao=r.xuat;return x}catch(e){return null}finally{Object.assign(S,bk)}}
-async function taiSo(ep){if(TD.dang)return;if(TD.ds&&!ep)return;TD.dang=true;
+async function taiSo(ep){if(TD.dang)return;if(TD.ds&&!ep)return;TD.dang=true;TD.bu={};
   try{const r=await api({a:'soDs'});if(r&&r.ok&&Array.isArray(r.ds)){TD.ds=r.ds;
       /* thông báo đã xuất trước khi có sổ (chỉ có trong máy này): đưa vào sổ một lần */
       const co=new Set(TD.ds.map(x=>x.id)),them=dsNhap().filter(x=>x.xuat&&!co.has(x.id)).map(soTuNhap).filter(x=>x&&x.rows.length);
@@ -1563,8 +1577,11 @@ async function taiSo(ep){if(TD.dang)return;if(TD.ds&&!ep)return;TD.dang=true;
 const LOAI_VB=[['tbxa','Thông báo bổ sung xã, phường','TB xã, phường'],['tbdv','Thông báo bổ sung dự toán đơn vị','TB đơn vị'],['tt','Tờ trình','Tờ trình'],['cv','Công văn','Công văn']];
 const loaiCua=r=>r.loai&&r.loai!=='tb'?r.loai:((r.tab||'xa')==='dv'?'tbdv':'tbxa');
 const tenLoai=(l,ngan)=>(LOAI_VB.find(x=>x[0]===l)||[l,l,l])[ngan?2:1];
+/* sổ ghi trước 24/12 chưa có nội dung chi: lấy lại từ bản nháp cùng mã nếu máy này có */
+function ctBu(r){TD.bu=TD.bu||{};if(!(r.id in TD.bu)){let z=null;try{const n=dsNhap().find(x=>x.id===r.id);z=n?soTuNhap(n):null}catch(e){}TD.bu[r.id]=z?z.rows:null}return TD.bu[r.id]}
 function dongSoTatCa(){const L=[];
-  (TD.ds||[]).forEach(r=>{const lo=loaiCua(r);(r.rows||[]).forEach((x,k)=>L.push(Object.assign({rid:r.id,k,loai:lo,qd:x.q&&(r.qd||[]).some(d=>String(d.so)===String(x.q))?(r.qd||[]).filter(d=>String(d.so)===String(x.q)):(r.qd||[]),soTb:r.soTb||'',xuat:r.xuat,thang:thangCua(r.xuat),nguoi:r.nguoi},x,
+  (TD.ds||[]).forEach(r=>{const lo=loaiCua(r);if(lo==='tbxa'&&(r.rows||[]).some(x=>!x.ct)){const bu=ctBu(r);if(bu)(r.rows||[]).forEach(x=>{if(x.ct)return;const y=bu.find(y=>y.p===x.p&&y.ng===x.ng&&(y.dp||'')===(x.dp||''));if(y&&y.ct&&y.ct.length)x.ct=y.ct})}
+    (r.rows||[]).forEach((x,k)=>L.push(Object.assign({rid:r.id,k,loai:lo,qd:x.q&&(r.qd||[]).some(d=>String(d.so)===String(x.q))?(r.qd||[]).filter(d=>String(d.so)===String(x.q)):(r.qd||[]),soTb:r.soTb||'',xuat:r.xuat,thang:thangCua(r.xuat),nguoi:r.nguoi},x,
     {noi:x.xa||x.dv||'',ng:x.ng||(x.mn?'Mã nguồn '+x.mn:'')})))});
   return L}
 function locDong(L,boLoai){const f=TD.loc,q=v=>boDau(String(v||'')).trim();
@@ -1599,20 +1616,51 @@ function veSo(){const el=$('#t-theodoi');if(!el)return;
   if(!L.length){$('#tdBang').innerHTML='<div class="empty" style="padding:24px">'+(goc.length?'Không có dòng nào khớp bộ lọc.':'Chưa có văn bản nào đã xuất. Xuất xong thông báo, tờ trình, công văn, app tự ghi vào đây.')+'</div>';ganSo();return}
   const coLoai=TD.gom!=='loai',cot=(coLoai?['Loại']:[]).concat(['Quyết định','Số văn bản','Nơi nhận','Nội dung, nguồn','PGĐ phụ trách','Mã DP','Ngày xuất','Số tiền (đồng)','Số giao dịch TABMIS','']);
   const nc=cot.length,iTien=cot.indexOf('Số tiền (đồng)'),qT=me=>(laQT()||me===(S.user&&S.user.username));
-  const dong=x=>{const dv=x.loai!=='tbxa';const nd=dv?esc(x.nd||'')+'<div class="mut">Chương '+esc(x.chuong||'')+' · ngành '+esc(x.nganh||'')+' · nguồn '+esc(x.mn||'chưa ghi')+'</div>':esc(x.ng||'');
-    return '<tr>'+(coLoai?'<td><span class="lvb '+x.loai+'">'+tenLoai(x.loai,1)+'</span></td>':'')+'<td class="nw">'+x.qd.map(d=>esc(d.so)+'/QĐ-UBND'+(d.ngay?'<div class="mut">'+esc(d.ngay)+'</div>':'')).join('')+'</td>'
-      +'<td class="sotb"><input data-sotb="'+esc(x.rid)+'" class="'+(x.soTb?'co':'')+'" value="'+esc(x.soTb)+'" placeholder="chưa số"></td><td class="noi">'+esc(x.noi)+'</td><td>'+nd+'</td><td>'+esc(x.pgd||'')+'</td><td>'+(dv?'':tenDp(x.dp))+'</td>'
-      +'<td class="nw">'+(()=>{const d=new Date(x.xuat);return pad2(d.getDate())+'/'+pad2(d.getMonth()+1)})()+'</td><td class="num">'+fmt(x.tien)+'</td>'
-      +'<td>'+(x.loai==='tbxa'?'<input data-sogd="'+esc(x.rid)+'|'+x.p+'" class="'+(x.soGd?'co':'')+'" value="'+esc(x.soGd||'')+'" placeholder="80A...">':'<span class="mut">không có phiếu</span>')+'</td>'
-      +'<td>'+(qT(x.nguoi)?'<button class="x" data-xoa="'+esc(x.rid)+'" title="Xóa văn bản này khỏi sổ">×</button>':'')+'</td></tr>'};
-  let b='<div class="scroll"><table class="t so"><thead><tr>'+cot.map((c,i)=>'<th'+(i===iTien?' class="num"':'')+'>'+c+'</th>').join('')+'</tr></thead><tbody>';
+  const iNd=cot.indexOf('Nội dung, nguồn'),iQd=cot.indexOf('Quyết định');
+  const ctCua=x=>(x.ct&&x.ct.length)?x.ct:null,khoaCt=x=>x.rid+'|'+x.k;
+  /* nội dung chi (H 24/12): mặc định ẩn, bấm mũi tên ở dòng nguồn để hiện */
+  const ctNd=x=>{const ct=ctCua(x);if(!ct||x.loai!=='tbxa')return esc(x.ng||'');const mo=TD.mo.has(khoaCt(x));
+    return '<button class="ctMui'+(mo?' mo':'')+'" data-ct="'+esc(khoaCt(x))+'" aria-expanded="'+mo+'" title="'+(mo?'Ẩn':'Hiện')+' nội dung chi"><svg viewBox="0 0 16 16" width="14" height="14"><path d="M6 3.5l4.5 4.5L6 12.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>'+esc(x.ng||'')+'<div class="mut ctDem">'+ct.length+' nội dung chi</div>'};
+  const conCt=x=>{const ct=ctCua(x);if(!ct||!TD.mo.has(khoaCt(x)))return '';
+    return '<tr class="ctCon"><td colspan="'+iNd+'"></td><td colspan="'+(iTien-iNd)+'"><ul>'+ct.map(c=>'<li>'+esc(c.nd)+'</li>').join('')+'</ul></td><td class="num"><ul>'+ct.map(c=>'<li>'+fmt(c.tien)+'</li>').join('')+'</ul></td><td colspan="'+(nc-iTien-1)+'"></td></tr>'};
+  const ngay=t=>{const d=new Date(t);return pad2(d.getDate())+'/'+pad2(d.getMonth()+1)};
+  const oLoai=x=>coLoai?'<td><span class="lvb '+x.loai+'">'+tenLoai(x.loai,1)+'</span></td>':'';
+  const oQd=qd=>qd.map(d=>esc(d.so)+'/QĐ-UBND'+(d.ngay?'<div class="mut">'+esc(d.ngay)+'</div>':'')).join('');
+  const oSoTb=x=>'<td class="sotb"><input data-sotb="'+esc(x.rid)+'" class="'+(x.soTb?'co':'')+'" value="'+esc(x.soTb)+'" placeholder="chưa số"></td>';
+  const oGd=x=>'<td>'+(x.loai==='tbxa'?'<input data-sogd="'+esc(x.rid)+'|'+x.p+'" class="'+(x.soGd?'co':'')+'" value="'+esc(x.soGd||'')+'" placeholder="80A...">':'<span class="mut">không có phiếu</span>')+'</td>';
+  const oXoa=x=>'<td>'+(qT(x.nguoi)?'<button class="x" data-xoa="'+esc(x.rid)+'" title="Xóa văn bản này khỏi sổ">×</button>':'')+'</td>';
+  const oNd=x=>x.loai!=='tbxa'?esc(x.nd||'')+'<div class="mut">Chương '+esc(x.chuong||'')+' · ngành '+esc(x.nganh||'')+' · nguồn '+esc(x.mn||'chưa ghi')+'</div>':ctNd(x);
+  /* một dòng đầy đủ (văn bản chỉ có một dòng) */
+  const dong=x=>'<tr>'+oLoai(x)+'<td class="nw">'+oQd(x.qd)+'</td>'+oSoTb(x)+'<td class="noi">'+esc(x.noi)+'</td><td>'+oNd(x)+'</td><td>'+esc(x.pgd||'')+'</td><td>'+(x.loai!=='tbxa'?'':tenDp(x.dp))+'</td>'
+      +'<td class="nw">'+ngay(x.xuat)+'</td><td class="num">'+fmt(x.tien)+'</td>'+oGd(x)+oXoa(x)+'</tr>'+conCt(x);
+  /* dòng con của một văn bản đã gộp: chỉ phần khác nhau */
+  const dongCon=(x,motNoi,motPgd)=>'<tr class="vbCon">'+(coLoai?'<td></td>':'')+'<td class="vbNhanh"></td><td></td><td class="noi">'+(motNoi?'':esc(x.noi))+'</td><td>'+oNd(x)+'</td><td>'+(motPgd?'':esc(x.pgd||''))+'</td><td>'+(x.loai!=='tbxa'?'':tenDp(x.dp))+'</td>'
+      +'<td></td><td class="num">'+fmt(x.tien)+'</td>'+oGd(x)+'<td></td></tr>'+conCt(x);
+  /* gộp theo văn bản (H 24/12): một quyết định nhiều dòng thì một dòng tổng, bấm để mở, mặc định thu gọn */
+  const uq=(D,f)=>[...new Set(D.map(f).filter(v=>v!==undefined&&v!==''))];
+  const theoVb=D=>{const nh=[];D.forEach(x=>{let g=nh.find(g=>g.rid===x.rid);if(!g)nh.push(g={rid:x.rid,L:[]});g.L.push(x)});
+    return nh.map(g=>{if(g.L.length===1)return dong(g.L[0]);const x=g.L[0],mo=TD.moVb.has(g.rid),noi=uq(g.L,y=>y.noi),pgd=uq(g.L,y=>y.pgd),ng=uq(g.L,y=>y.ng),dp=uq(g.L,y=>y.loai==='tbxa'?(y.dp||''):null).filter(v=>v!==null);
+      const qd=[];g.L.forEach(y=>y.qd.forEach(d=>{if(!qd.some(e=>String(e.so)===String(d.so)))qd.push(d)}));
+      const gd=uq(g.L,y=>y.soGd),nCt=g.L.reduce((a,y)=>a+((ctCua(y)||[]).length),0);
+      return '<tr class="vbCha'+(mo?' mo':'')+'" data-vb="'+esc(g.rid)+'">'+oLoai(x)+'<td class="nw"><button class="vbMui'+(mo?' mo':'')+'" data-vbm="'+esc(g.rid)+'" aria-expanded="'+mo+'" title="'+(mo?'Thu gọn':'Mở '+g.L.length+' dòng')+'"><svg viewBox="0 0 16 16" width="14" height="14"><path d="M6 3.5l4.5 4.5L6 12.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="vbQd">'+oQd(qd)+'</div></td>'+oSoTb(x)
+        +'<td class="noi">'+(noi.length===1?esc(noi[0]):noi.length+' nơi nhận')+'</td><td><b class="vbSl">'+g.L.length+' dòng</b> · '+esc(ng.join('; '))+(nCt?'<div class="mut">'+nCt+' nội dung chi</div>':'')+'</td><td>'+(pgd.length===1?esc(pgd[0]):pgd.length?pgd.length+' PGĐ':'')+'</td><td class="nw">'+(x.loai!=='tbxa'?'':dp.map(tenDp).join(' '))+'</td>'
+        +'<td class="nw">'+ngay(x.xuat)+'</td><td class="num"><b>'+fmt(g.L.reduce((a,y)=>a+y.tien,0))+'</b></td><td>'+(x.loai!=='tbxa'?'<span class="mut">không có phiếu</span>':gd.length?'<span class="mut">'+esc(gd.join(', '))+'</span>':'<span class="mut">mở để ghi</span>')+'</td>'+oXoa(x)+'</tr>'
+        +(mo?g.L.map(y=>dongCon(y,noi.length===1,pgd.length===1)).join(''):'')}).join('')};
+  const ridGop=[...new Set(L.map(x=>x.rid))].filter(r=>L.filter(x=>x.rid===r).length>1),hetVb=ridGop.length&&ridGop.every(r=>TD.moVb.has(r));
+  const ctKhoa=L.filter(x=>x.loai==='tbxa'&&ctCua(x)).map(khoaCt),hetCt=ctKhoa.length&&ctKhoa.every(k=>TD.mo.has(k));
+  let b='<div class="tdBar">'+(ridGop.length?'<button class="btn ghost sm" id="tdMoVb">'+(hetVb?'Thu gọn tất cả':'Mở hết các dòng')+'</button>':'')+(ctKhoa.length?'<button class="btn ghost sm" id="tdMoHet">'+(hetCt?'Ẩn hết nội dung chi':'Hiện hết nội dung chi')+'</button>':'')+'</div>'
+    +'<div class="scroll"><table class="t so"><thead><tr>'+cot.map((c,i)=>'<th'+(i===iTien?' class="num"':'')+'>'+c+'</th>').join('')+'</tr></thead><tbody>';
   if(TD.gom){const nh=[];L.forEach(x=>{const k=khoaGom(x,TD.gom);let g=nh.find(g=>g.k===k);if(!g)nh.push(g={k,L:[]});g.L.push(x)});
     if(TD.gom==='thang')nh.sort((a,b)=>b.L[0].xuat-a.L[0].xuat);else if(TD.gom==='loai')nh.sort((a,b)=>LOAI_VB.findIndex(l=>l[0]===a.L[0].loai)-LOAI_VB.findIndex(l=>l[0]===b.L[0].loai));else nh.sort((a,b)=>a.k.localeCompare(b.k,'vi'));
-    nh.forEach(g=>{b+='<tr class="nh"><td colspan="'+iTien+'">'+esc(g.k)+' · '+nVb(g.L)+' văn bản, '+g.L.length+' dòng</td><td class="num">'+fmt(g.L.reduce((a,x)=>a+x.tien,0))+'</td><td colspan="'+(nc-iTien-1)+'"></td></tr>'+g.L.map(dong).join('')})}
-  else b+=L.map(dong).join('');
+    nh.forEach(g=>{b+='<tr class="nh"><td colspan="'+iTien+'">'+esc(g.k)+' · '+nVb(g.L)+' văn bản, '+g.L.length+' dòng</td><td class="num">'+fmt(g.L.reduce((a,x)=>a+x.tien,0))+'</td><td colspan="'+(nc-iTien-1)+'"></td></tr>'+theoVb(g.L)})}
+  else b+=theoVb(L);
   b+='<tr class="tc"><td colspan="'+iTien+'">Tổng cộng'+(f.loai?' · '+esc(tenLoai(f.loai)):'')+'</td><td class="num">'+fmt(L.reduce((a,x)=>a+x.tien,0))+'</td><td colspan="'+(nc-iTien-1)+'"></td></tr></tbody></table></div>';
   $('#tdBang').innerHTML=b;ganSo()}
 function ganSo(){
+  $('#tdBang').querySelectorAll('[data-ct]').forEach(b=>b.onclick=e=>{e.stopPropagation();const k=b.dataset.ct;if(TD.mo.has(k))TD.mo.delete(k);else TD.mo.add(k);veSo()});
+  $('#tdBang').querySelectorAll('tr.vbCha').forEach(r=>r.onclick=e=>{if(e.target.closest('input,select,button.x,a'))return;const k=r.dataset.vb;if(TD.moVb.has(k))TD.moVb.delete(k);else TD.moVb.add(k);veSo()});
+  if($('#tdMoVb'))$('#tdMoVb').onclick=()=>{const ks=[...$('#tdBang').querySelectorAll('tr.vbCha')].map(r=>r.dataset.vb),het=ks.every(k=>TD.moVb.has(k));ks.forEach(k=>het?TD.moVb.delete(k):TD.moVb.add(k));veSo()};
+  if($('#tdMoHet'))$('#tdMoHet').onclick=()=>{const L=dongDangXem().filter(x=>x.loai==='tbxa'&&x.ct&&x.ct.length),ks=L.map(x=>x.rid+'|'+x.k),het=ks.every(k=>TD.mo.has(k));ks.forEach(k=>het?TD.mo.delete(k):TD.mo.add(k));if(!het)L.forEach(x=>TD.moVb.add(x.rid));veSo()};
   $('#tdTh').querySelectorAll('[data-thl]').forEach(r=>r.onclick=()=>{if(r.classList.contains('rong'))return;TD.loc.loai=TD.loc.loai===r.dataset.thl?'':r.dataset.thl;veSo()});
   if($('#tdXoaLoc'))$('#tdXoaLoc').onclick=()=>{TD.loc={};veSo()};
   $('#tdLoc').querySelectorAll('[data-loc]').forEach(e=>{const ev=e.tagName==='SELECT'?'change':'input';e.addEventListener(ev,()=>{TD.loc[e.dataset.loc]=e.value;clearTimeout(TD.hen);TD.hen=setTimeout(()=>{const id=e.id,pos=e.selectionStart;veSo();const n=$('#'+id);if(n&&ev==='input'){n.focus();try{n.setSelectionRange(pos,pos)}catch(_){}}},ev==='input'?350:0)})});
@@ -1627,13 +1675,13 @@ $('#tdTai').onclick=async()=>{await taiSo(true);veSo()};
 $('#hsTheoDoi').onclick=e=>{e.preventDefault();go('theodoi')};
 $('#tdExcel').onclick=async()=>{const L=dongDangXem();if(!L.length)return toast('Chưa có dòng nào để xuất.');
   const wb=new ExcelJS.Workbook(),ws=wb.addWorksheet('Thong ke');
-  const cot=[['Loại văn bản',18],['Quyết định',20],['Ngày QĐ',12],['Số văn bản',12],['Nơi nhận',24],['Nội dung',36],['Nguồn kinh phí',28],['Chương',9],['Ngành',9],['PGĐ phụ trách',22],['Mã dự phòng',12],['Ngày xuất',12],['Số tiền (đồng)',18],['Số giao dịch TABMIS',22]];
+  const cot=[['Loại văn bản',18],['Quyết định',20],['Ngày QĐ',12],['Số văn bản',12],['Nơi nhận',24],['Nội dung',36],['Nguồn kinh phí',28],['Nội dung chi',44],['Chương',9],['Ngành',9],['PGĐ phụ trách',22],['Mã dự phòng',12],['Ngày xuất',12],['Số tiền (đồng)',18],['Số giao dịch TABMIS',22]];
   const iT=cot.findIndex(c=>c[0]==='Số tiền (đồng)')+1,cl=String.fromCharCode(64+iT);
   ws.addRow(['THỐNG KÊ VĂN BẢN ĐÃ XUẤT'+(TD.loc.loai?' - '+tenLoai(TD.loc.loai).toUpperCase():'')]).font={bold:true,size:13};
   ws.addRow(['Lọc: '+(Object.entries(TD.loc).filter(e=>e[1]).map(e=>e[0]==='loai'?tenLoai(e[1]):e[1]).join('; ')||'tất cả')+(TD.gom?' · gom theo '+GOM_TD.find(g=>g[0]===TD.gom)[1].toLowerCase():'')+' · xuất lúc '+new Date().toLocaleString('vi-VN')]).font={italic:true,size:10};
   const hr=ws.addRow(cot.map(c=>c[0]));hr.font={bold:true};hr.eachCell(c=>{c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFE9EFF6'}};c.border={top:{style:'thin'},bottom:{style:'thin'},left:{style:'thin'},right:{style:'thin'}};c.alignment={wrapText:true,vertical:'middle'}});
-  cot.forEach((c,i)=>ws.getColumn(i+1).width=c[1]);ws.getColumn(iT).numFmt='#,##0';
-  const vals=x=>{const dv=x.loai!=='tbxa';return [tenLoai(x.loai,1),x.qd.map(d=>d.so+'/QĐ-UBND').join(', '),x.qd.map(d=>d.ngay||'').join(', '),x.soTb,x.noi,dv?x.nd||'':'',x.ng||'',dv?x.chuong||'':'',dv?x.nganh||'':'',x.pgd||'',dv?'':(x.dp||'không'),new Date(x.xuat).toLocaleDateString('vi-VN'),x.tien,dv?'':(x.soGd||'')]};
+  cot.forEach((c,i)=>ws.getColumn(i+1).width=c[1]);ws.getColumn(iT).numFmt='#,##0';ws.getColumn(cot.findIndex(c=>c[0]==='Nội dung chi')+1).alignment={wrapText:true,vertical:'top'};
+  const vals=x=>{const dv=x.loai!=='tbxa';return [tenLoai(x.loai,1),x.qd.map(d=>d.so+'/QĐ-UBND').join(', '),x.qd.map(d=>d.ngay||'').join(', '),x.soTb,x.noi,dv?x.nd||'':'',x.ng||'',dv?'':(x.ct||[]).map(c=>'- '+c.nd+': '+fmt(c.tien)).join('\n'),dv?x.chuong||'':'',dv?x.nganh||'':'',x.pgd||'',dv?'':(x.dp||'không'),new Date(x.xuat).toLocaleDateString('vi-VN'),x.tien,dv?'':(x.soGd||'')]};
   const r0=ws.rowCount+1;
   if(TD.gom){const nh=[];L.forEach(x=>{const k=khoaGom(x,TD.gom);let g=nh.find(g=>g.k===k);if(!g)nh.push(g={k,L:[]});g.L.push(x)});
     if(TD.gom==='thang')nh.sort((a,b)=>b.L[0].xuat-a.L[0].xuat);else if(TD.gom==='loai')nh.sort((a,b)=>LOAI_VB.findIndex(l=>l[0]===a.L[0].loai)-LOAI_VB.findIndex(l=>l[0]===b.L[0].loai));else nh.sort((a,b)=>a.k.localeCompare(b.k,'vi'));
