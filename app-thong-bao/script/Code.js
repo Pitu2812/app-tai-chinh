@@ -103,14 +103,27 @@ function luuQuyTac_(o, me) {
 
 /* ---------- danh mục dùng chung (App Văn bản vòng 2, KK37 21/12/2026) ----------
    dp: danh mục mã dự phòng; nguon: đoạn mã nguồn tỉnh cho phiếu TABMIS; pp: phó phòng Ngân sách phụ trách từng xã.
-   Lưu Script Properties (DM_DP, DM_NGUON, DM_PP). Mọi tài khoản đọc; chỉ quản trị sửa. */
-var DM_KHOA = { dp: 'DM_DP', nguon: 'DM_NGUON', pp: 'DM_PP' };
+   cs: danh mục chính sách cho tờ trình; cc: danh mục căn cứ cho tờ trình, dự thảo QĐ (GĐ2, H duyệt 18:56 24/12/2026).
+   Lưu Script Properties (DM_DP, DM_NGUON, DM_PP, DM_CS, DM_CC). Mọi tài khoản đọc; chỉ quản trị sửa.
+   Danh mục dài hơn 8.500 ký tự (căn cứ) cắt thành mảnh DM_CC_1, DM_CC_2...; ô chính ghi {"_n": số mảnh}. */
+var DM_KHOA = { dp: 'DM_DP', nguon: 'DM_NGUON', pp: 'DM_PP', cs: 'DM_CS', cc: 'DM_CC' };
+var DM_CHI_QT = { dp: 1, cs: 1, cc: 1 };
+function docDm_(p, khoa) {
+  var t = p.getProperty(khoa);
+  if (!t) return null;
+  try {
+    var v = JSON.parse(t);
+    if (v && typeof v === 'object' && !Array.isArray(v) && v._n) {
+      var s = '';
+      for (var i = 1; i <= v._n; i++) s += p.getProperty(khoa + '_' + i) || '';
+      return JSON.parse(s);
+    }
+    return v;
+  } catch (e) { return null; }
+}
 function dmChung_() {
   var p = PropertiesService.getScriptProperties(), out = { ok: true };
-  Object.keys(DM_KHOA).forEach(function (k) {
-    var t = p.getProperty(DM_KHOA[k]);
-    try { out[k] = t ? JSON.parse(t) : null; } catch (e) { out[k] = null; }
-  });
+  Object.keys(DM_KHOA).forEach(function (k) { out[k] = docDm_(p, DM_KHOA[k]); });
   return out;
 }
 /* H 23/12: Phó quản trị (role 'pho') dùng như quản trị, trừ: sửa nguyên tắc cốt lõi (nguyên tắc kiểm tra, quy tắc mã dự phòng),
@@ -118,13 +131,26 @@ function dmChung_() {
 function laQL_(u) { return u.role === 'admin' || u.role === 'pho'; }
 function luuDmChung_(o, me) {
   if (!laQL_(me)) return { ok: false, msg: 'Chỉ quản trị, phó quản trị sửa được danh mục.' };
-  if (o.loai === 'dp' && me.role !== 'admin') return { ok: false, msg: 'Quy tắc mã dự phòng là nguyên tắc cốt lõi, chỉ quản trị sửa được.' };
+  if (DM_CHI_QT[o.loai] && me.role !== 'admin') return { ok: false, msg: o.loai === 'dp' ? 'Quy tắc mã dự phòng là nguyên tắc cốt lõi, chỉ quản trị sửa được.' : 'Danh mục chính sách, căn cứ chỉ quản trị sửa được.' };
   var khoa = DM_KHOA[o.loai];
   if (!khoa) return { ok: false, msg: 'Không rõ loại danh mục.' };
   if (o.ds === null || typeof o.ds !== 'object') return { ok: false, msg: 'Danh mục không hợp lệ.' };
-  var t = JSON.stringify(o.ds);
-  if (t.length > 8500) return { ok: false, msg: 'Danh mục quá dài.' };
-  PropertiesService.getScriptProperties().setProperty(khoa, t);
+  var t = JSON.stringify(o.ds), p = PropertiesService.getScriptProperties(), MANH = 8000;
+  if (t.length > 8500 && !(o.loai === 'cs' || o.loai === 'cc')) return { ok: false, msg: 'Danh mục quá dài.' };
+  if (t.length > 80000) return { ok: false, msg: 'Danh mục quá dài.' };
+  var cu = p.getProperty(khoa), nCu = 0;
+  try { var v = cu && JSON.parse(cu); if (v && v._n) nCu = v._n; } catch (e) {}
+  if (t.length <= 8500) {
+    p.setProperty(khoa, t);
+  } else {
+    var n = Math.ceil(t.length / MANH), m = {};
+    for (var i = 1; i <= n; i++) m[khoa + '_' + i] = t.slice((i - 1) * MANH, i * MANH);
+    m[khoa] = JSON.stringify({ _n: n });
+    p.setProperties(m);
+    for (var j = n + 1; j <= nCu; j++) p.deleteProperty(khoa + '_' + j);
+    return { ok: true };
+  }
+  for (var k = 1; k <= nCu; k++) p.deleteProperty(khoa + '_' + k);
   return { ok: true };
 }
 
