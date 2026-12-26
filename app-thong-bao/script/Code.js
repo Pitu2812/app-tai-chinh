@@ -54,6 +54,10 @@ function api(q) {
       case 'ndvLuu': return out_(ndvLuu_(o, u));
       case 'ndvGhi': return out_(ndvGhi_(o, u));
       case 'ndvKiem': return out_(ndvKiem_(o, u));
+      case 'suaTayGhi': return out_(suaTayGhi_(o, u));
+      case 'suaTayDs': return out_(suaTayDs_(u));
+      case 'nhatKyDs': return out_(nhatKyDs_(u));
+      case 'saoLuu': return out_(saoLuu_(u));
       case 'nhapDs': return out_(nhapDs_(u));
       case 'nhapTatCa': return out_(nhapTatCa_(u));
       case 'nhapLuu': return out_(nhapLuu_(o, u));
@@ -102,6 +106,7 @@ function luuQuyTac_(o, me) {
   var t = JSON.stringify(o.ds.slice(0, 300));
   if (t.length > 8500) return { ok: false, msg: 'Danh sách nguyên tắc quá dài, bạn bớt vài nguyên tắc nhé.' };
   PropertiesService.getScriptProperties().setProperty('QUY_TAC', t);
+  nhatKy_(me, 'Nguyên tắc kiểm tra: ' + o.ds.length + ' nguyên tắc (' + o.ds.filter(function (x) { return x && x.bat; }).length + ' bật)');
   return { ok: true };
 }
 
@@ -143,6 +148,7 @@ function luuDmChung_(o, me) {
   if (t.length > 8500 && !(o.loai === 'cs' || o.loai === 'cc')) return { ok: false, msg: 'Danh mục quá dài.' };
   if (t.length > 80000) return { ok: false, msg: 'Danh mục quá dài.' };
   ghiDm_(p, khoa, t);
+  nhatKy_(me, 'Danh mục ' + ({ dp: 'mã dự phòng', nguon: 'mã nguồn tỉnh', pp: 'phó phòng phụ trách', cs: 'chính sách', cc: 'căn cứ' }[o.loai] || o.loai) + ': ' + (Array.isArray(o.ds) ? o.ds.length + ' dòng' : 'đã lưu'));
   return { ok: true };
 }
 function ghiDm_(p, khoa, t) {
@@ -185,6 +191,7 @@ function ndvLuu_(o, me) {
   if (t.length > 200000) return { ok: false, msg: 'Dữ liệu nguồn quá dài.' };
   var lock = LockService.getScriptLock(); lock.waitLock(10000);
   try { ghiDm_(PropertiesService.getScriptProperties(), 'NDV', t); } finally { lock.releaseLock(); }
+  nhatKy_(me, 'Nguồn đơn vị: ' + d.nguon.length + ' nguồn, ' + d.dung.length + ' dòng đã dùng');
   return { ok: true };
 }
 function ndvTim_(d, dv, so) {
@@ -322,6 +329,7 @@ function soSua_(o, u) {
     ds.forEach(function (x) { if (x && x.id === o.id) rec = x; });
     if (!rec) return { ok: false, msg: 'Không thấy dòng này trong sổ.' };
     if (o.soTb !== undefined) rec.soTb = String(o.soTb || '').slice(0, 60);
+    if (o.noiQd !== undefined) rec.noiQd = String(o.noiQd || '').slice(0, 80);
     if (o.soGd !== undefined) (rec.rows || []).forEach(function (r) { if (String(r.p) === String(o.p)) r.soGd = String(o.soGd || '').slice(0, 60); });
     rec.sua = Date.now(); rec.nguoiSua = u.username;
     f.setContent(JSON.stringify(ds));
@@ -853,3 +861,35 @@ function doiMatKhau_(o, me) {
 /* ---------- tiện ích ---------- */
 function ver_() { return String((typeof BUILD_TS !== 'undefined') ? BUILD_TS : 0); }
 function out_(o) { return JSON.stringify(o); }
+
+/* ---------- nhật ký, chỗ sửa tay, sao lưu (KK37, H duyệt 11:26 26/12/2026) ----------
+   NHAT_KY: 200 lần đổi gần nhất của nguyên tắc, danh mục, nguồn đơn vị. SUA_TAY: 300 chỗ sửa tay gần nhất trước khi xuất (chỉ ghi, không tự áp).
+   Chỉ quản trị xem và tải bản sao lưu; bản sao lưu không có mật khẩu. */
+function dsProp_(khoa) { var v = docDm_(PropertiesService.getScriptProperties(), khoa); return Array.isArray(v) ? v : []; }
+function nhatKy_(me, tom) {
+  try {
+    var lock = LockService.getScriptLock(); lock.waitLock(5000);
+    try { var ds = dsProp_('NHAT_KY'); ds.push({ luc: Date.now(), ai: me.username, tom: String(tom).slice(0, 300) }); ghiDm_(PropertiesService.getScriptProperties(), 'NHAT_KY', JSON.stringify(ds.slice(-200))); } finally { lock.releaseLock(); }
+  } catch (e) {}
+}
+function nhatKyDs_(me) { if (me.role !== 'admin') return { ok: false, msg: 'Chỉ quản trị xem được nhật ký.' }; return { ok: true, ds: dsProp_('NHAT_KY') }; }
+function suaTayGhi_(o, me) {
+  if (!Array.isArray(o.ds) || !o.ds.length) return { ok: true };
+  var lock = LockService.getScriptLock(); lock.waitLock(10000);
+  try {
+    var ds = dsProp_('SUA_TAY'), t = Date.now();
+    o.ds.slice(0, 30).forEach(function (x) { ds.push({ luc: t, ai: me.username, kind: String(x.kind || '').slice(0, 10), k: String(x.k || '').slice(0, 20), cu: String(x.cu || '').slice(0, 600), moi: String(x.moi || '').slice(0, 600), vb: String(x.vb || '').slice(0, 160) }); });
+    ds = ds.slice(-300);
+    var s = JSON.stringify(ds);
+    while (s.length > 150000 && ds.length > 20) { ds = ds.slice(20); s = JSON.stringify(ds); }
+    ghiDm_(PropertiesService.getScriptProperties(), 'SUA_TAY', s);
+    return { ok: true };
+  } finally { lock.releaseLock(); }
+}
+function suaTayDs_(me) { if (me.role !== 'admin') return { ok: false, msg: 'Chỉ quản trị xem được.' }; return { ok: true, ds: dsProp_('SUA_TAY') }; }
+function saoLuu_(me) {
+  if (me.role !== 'admin') return { ok: false, msg: 'Chỉ quản trị tải được bản sao lưu.' };
+  var us = users_(), dm = dmChung_(); delete dm.ok;
+  return { ok: true, d: { luc: new Date().toISOString(), ai: me.username, ver: ver_(), soThongKe: docNhap_(soFile_()), nguonDonVi: ndvDoc_(), nguyenTac: quyTac_().ds, danhMuc: dm,
+    nhatKy: dsProp_('NHAT_KY'), suaTay: dsProp_('SUA_TAY'), taiKhoan: Object.keys(us).map(function (k) { return pub_(k, us[k]); }) } };
+}
