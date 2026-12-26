@@ -50,6 +50,10 @@ function api(q) {
       case 'luuQuyTac': return out_(luuQuyTac_(o, u));
       case 'dmChung': return out_(dmChung_());
       case 'luuDmChung': return out_(luuDmChung_(o, u));
+      case 'ndv': return out_(ndv_(u));
+      case 'ndvLuu': return out_(ndvLuu_(o, u));
+      case 'ndvGhi': return out_(ndvGhi_(o, u));
+      case 'ndvKiem': return out_(ndvKiem_(o, u));
       case 'nhapDs': return out_(nhapDs_(u));
       case 'nhapTatCa': return out_(nhapTatCa_(u));
       case 'nhapLuu': return out_(nhapLuu_(o, u));
@@ -138,7 +142,11 @@ function luuDmChung_(o, me) {
   var t = JSON.stringify(o.ds), p = PropertiesService.getScriptProperties(), MANH = 8000;
   if (t.length > 8500 && !(o.loai === 'cs' || o.loai === 'cc')) return { ok: false, msg: 'Danh mục quá dài.' };
   if (t.length > 80000) return { ok: false, msg: 'Danh mục quá dài.' };
-  var cu = p.getProperty(khoa), nCu = 0;
+  ghiDm_(p, khoa, t);
+  return { ok: true };
+}
+function ghiDm_(p, khoa, t) {
+  var MANH = 8000, cu = p.getProperty(khoa), nCu = 0;
   try { var v = cu && JSON.parse(cu); if (v && v._n) nCu = v._n; } catch (e) {}
   if (t.length <= 8500) {
     p.setProperty(khoa, t);
@@ -148,10 +156,74 @@ function luuDmChung_(o, me) {
     m[khoa] = JSON.stringify({ _n: n });
     p.setProperties(m);
     for (var j = n + 1; j <= nCu; j++) p.deleteProperty(khoa + '_' + j);
-    return { ok: true };
+    return;
   }
   for (var k = 1; k <= nCu; k++) p.deleteProperty(khoa + '_' + k);
+}
+
+/* ---------- nguồn đơn vị (KK37, H duyệt 10:42 26/12/2026) ----------
+   Theo dõi số dư nguồn của đơn vị dự toán cấp tỉnh (như giảm chi VPTU QĐ 21798). Lưu Script Property NDV (cắt mảnh như danh mục):
+   {nguon:[{id,dv,loai,so,kh,ngay,khoan,tien,ghi}], dung:[{id,nguon,ngay,vb,nd,tien,tt:'dang'|'qd'|'khong',tu:'tay'|'app',hs,soQd,ai,luc}]}
+   Chỉ quản trị xem, sửa. Mọi tài khoản: app tự ghi dòng "đang trình" khi xuất (ndvGhi, một dòng mỗi hồ sơ) và hỏi còn đủ số dư không (ndvKiem);
+   tài khoản không phải quản trị chỉ nhận đủ hay vượt, không nhận số. */
+function ndvDoc_() {
+  var v = docDm_(PropertiesService.getScriptProperties(), 'NDV');
+  if (!v || typeof v !== 'object' || Array.isArray(v)) v = {};
+  if (!Array.isArray(v.nguon)) v.nguon = [];
+  if (!Array.isArray(v.dung)) v.dung = [];
+  return v;
+}
+function ndv_(me) {
+  if (me.role !== 'admin') return { ok: false, msg: 'Chỉ quản trị xem được nguồn đơn vị.' };
+  return { ok: true, d: ndvDoc_() };
+}
+function ndvLuu_(o, me) {
+  if (me.role !== 'admin') return { ok: false, msg: 'Chỉ quản trị sửa được nguồn đơn vị.' };
+  var d = o.d;
+  if (!d || !Array.isArray(d.nguon) || !Array.isArray(d.dung)) return { ok: false, msg: 'Dữ liệu nguồn không hợp lệ.' };
+  var t = JSON.stringify({ nguon: d.nguon, dung: d.dung });
+  if (t.length > 200000) return { ok: false, msg: 'Dữ liệu nguồn quá dài.' };
+  var lock = LockService.getScriptLock(); lock.waitLock(10000);
+  try { ghiDm_(PropertiesService.getScriptProperties(), 'NDV', t); } finally { lock.releaseLock(); }
   return { ok: true };
+}
+function ndvTim_(d, dv, so) {
+  for (var i = 0; i < d.nguon.length; i++) { var n = d.nguon[i]; if (n.dv === dv && String(n.so) === String(so)) return n; }
+  return null;
+}
+function ndvCon_(d, n, boHs) {
+  var da = 0;
+  d.dung.forEach(function (x) { if (x.nguon === n.id && x.tt !== 'khong' && !(boHs && x.hs === boHs)) da += (+x.tien || 0); });
+  return (+n.tien || 0) - da;
+}
+function ndvKiem_(o, me) {
+  var d = ndvDoc_(), tong = {}, out = [];
+  (o.ds || []).forEach(function (k) { var n = ndvTim_(d, k.dv, k.so); if (n) tong[n.id] = (tong[n.id] || 0) + (+k.tien || 0); });
+  (o.ds || []).forEach(function (k) {
+    var n = ndvTim_(d, k.dv, k.so);
+    if (!n) { out.push({ co: false }); return; }
+    var con = ndvCon_(d, n, o.hs), r = { co: true, du: tong[n.id] <= con };
+    if (me.role === 'admin') { r.con = con; r.giao = +n.tien || 0; }
+    out.push(r);
+  });
+  return { ok: true, ds: out };
+}
+function ndvGhi_(o, me) {
+  if (!o.hs || !(+o.tien > 0)) return { ok: false, msg: 'Thiếu hồ sơ hoặc số tiền.' };
+  var lock = LockService.getScriptLock(); lock.waitLock(10000);
+  try {
+    var d = ndvDoc_(), n = ndvTim_(d, o.dv, o.so);
+    if (!n) return { ok: true, co: false };
+    var x = null;
+    d.dung.forEach(function (u) { if (u.hs === o.hs && u.nguon === n.id) x = u; });
+    if (x) {
+      if (x.tt !== 'qd') { x.tien = +o.tien; x.nd = String(o.nd || x.nd || ''); x.vb = String(o.vb || x.vb || ''); x.ngay = String(o.ngay || x.ngay || ''); if (x.tt === 'khong') x.tt = 'dang'; }
+    } else {
+      d.dung.push({ id: 'u' + Date.now(), nguon: n.id, ngay: String(o.ngay || ''), vb: String(o.vb || ''), nd: String(o.nd || ''), tien: +o.tien, tt: 'dang', tu: 'app', hs: String(o.hs), ai: me.username, luc: Date.now() });
+    }
+    ghiDm_(PropertiesService.getScriptProperties(), 'NDV', JSON.stringify(d));
+    return { ok: true, co: true };
+  } finally { lock.releaseLock(); }
 }
 
 /* ---------- bản nháp trên máy chủ: mỗi tài khoản một tệp JSON nhỏ trong "APP THONG BAO/nhap" ----------
