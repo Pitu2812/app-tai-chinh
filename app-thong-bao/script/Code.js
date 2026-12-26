@@ -215,7 +215,15 @@ function ndvGhi_(o, me) {
     var d = ndvDoc_(), n = ndvTim_(d, o.dv, o.so);
     if (!n) return { ok: true, co: false };
     var x = null;
-    d.dung.forEach(function (u) { if (u.hs === o.hs && u.nguon === n.id) x = u; });
+    d.dung.forEach(function (u) { if ((u.hs === o.hs || u.hsQd === o.hs) && u.nguon === n.id) x = u; });
+    if (o.qd) {
+      /* H 26/12: thông báo từ QĐ dùng nguồn này -> dòng đang trình cùng số tiền chuyển Đã QĐ; không có thì thêm dòng Đã QĐ */
+      if (!x) d.dung.forEach(function (u) { if (!x && u.nguon === n.id && u.tt === 'dang' && (+u.tien || 0) === +o.tien) x = u; });
+      if (x) { x.tt = 'qd'; x.hsQd = String(o.hs); x.qd = String(o.qd); if (String(x.vb || '').indexOf('QĐ ' + o.qd) < 0) x.vb = (x.vb ? x.vb + '; ' : '') + 'QĐ ' + o.qd; }
+      else d.dung.push({ id: 'u' + Date.now(), nguon: n.id, ngay: String(o.ngay || ''), vb: String(o.vb || ''), nd: String(o.nd || ''), tien: +o.tien, tt: 'qd', tu: 'app', hs: String(o.hs), qd: String(o.qd), ai: me.username, luc: Date.now() });
+      ghiDm_(PropertiesService.getScriptProperties(), 'NDV', JSON.stringify(d));
+      return { ok: true, co: true };
+    }
     if (x) {
       if (x.tt !== 'qd') { x.tien = +o.tien; x.nd = String(o.nd || x.nd || ''); x.vb = String(o.vb || x.vb || ''); x.ngay = String(o.ngay || x.ngay || ''); if (x.tt === 'khong') x.tt = 'dang'; }
     } else {
