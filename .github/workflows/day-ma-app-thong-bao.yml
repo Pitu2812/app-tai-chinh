@@ -9,6 +9,10 @@ on:
         description: "Lan dau: tao du an Apps Script moi 'App Thong bao' duoi takikj02 (in ra scriptId, khong day ma)"
         type: boolean
         default: false
+      tao_du_an_dn:
+        description: "Lan dau: tao du an script dang nhap 'App Van ban dang nhap' (app-thong-bao/dang-nhap), in ra scriptId"
+        type: boolean
+        default: false
       trien_khai:
         description: "Trien khai vao link /exec CHINH cua App Thong bao (can H duyet)"
         type: boolean
@@ -65,8 +69,20 @@ jobs:
           id=$(python3 -c "import json;print(json.load(open('.clasp.json'))['scriptId'])")
           echo "SCRIPT ID APP THONG BAO: $id"
           echo "### Script ID App Thong bao: \`$id\`" >> "$GITHUB_STEP_SUMMARY"
+      - name: Tao du an script dang nhap (chi lan dau)
+        if: ${{ inputs.tao_du_an_dn }}
+        working-directory: ${{ runner.temp }}
+        run: |
+          if [ -f "$GITHUB_WORKSPACE/app-thong-bao/dang-nhap/.clasp.json" ]; then
+            echo "Da co dang-nhap/.clasp.json, khong tao them du an."; exit 1
+          fi
+          mkdir taodn && cd taodn
+          clasp create --type standalone --title "App Van ban dang nhap" | tee /tmp/taodn.txt
+          id=$(python3 -c "import json;print(json.load(open('.clasp.json'))['scriptId'])")
+          echo "SCRIPT ID DANG NHAP: $id"
+          echo "### Script ID App Van ban dang nhap: \`$id\`" >> "$GITHUB_STEP_SUMMARY"
       - name: Kiem tra cau hinh
-        if: ${{ !inputs.tao_du_an }}
+        if: ${{ !inputs.tao_du_an && !inputs.tao_du_an_dn }}
         run: |
           test -f .clasp.json || { echo "Chua co app-thong-bao/script/.clasp.json (chay tao_du_an truoc)"; exit 1; }
           test -f appsscript.json || { echo "Chua co app-thong-bao/script/appsscript.json"; exit 1; }
@@ -74,18 +90,46 @@ jobs:
             test -s .deploy-id || { echo "Chua co app-thong-bao/script/.deploy-id (ma link chinh)"; exit 1; }
           fi
       - name: Gop web vao thu muc script (neu co app-thong-bao/web)
-        if: ${{ !inputs.tao_du_an && inputs.quay_lai_phien_ban == '' }}
+        if: ${{ !inputs.tao_du_an && !inputs.tao_du_an_dn && inputs.quay_lai_phien_ban == '' }}
         run: |
           shopt -s nullglob; for h in ../web/*.html; do cp "$h" . ; echo "chep $h"; done
           echo "var BUILD_TS = $(date +%s%3N);" > build-info.js
+      - name: Script dang nhap (khoa, day ma, link co dinh) va khoa-dn.js cho App Van ban
+        if: ${{ !inputs.tao_du_an && !inputs.tao_du_an_dn && inputs.quay_lai_phien_ban == '' }}
+        run: |
+          D="$GITHUB_WORKSPACE/app-thong-bao/dang-nhap"
+          if [ ! -f "$D/.clasp.json" ]; then echo "Chua co script dang nhap: App Van ban chay khong co nut Google."; exit 0; fi
+          # Khoa dang nhap chi nam trong du an script dang nhap (takikj02): lay lai tu do, chua co thi tao moi. Khong in, khong ghi vao kho.
+          T="$RUNNER_TEMP/dnpull"; rm -rf "$T"; mkdir -p "$T"; cp "$D/.clasp.json" "$T/"
+          (cd "$T" && clasp pull >/dev/null 2>&1) || true
+          K=$(grep -ho "KHOA_DN='[0-9a-f]\{64\}'" "$T"/*.js 2>/dev/null | head -1 | sed "s/KHOA_DN='\(.*\)'/\1/")
+          if [ -z "$K" ]; then K=$(openssl rand -hex 32); echo "Tao khoa dang nhap moi"; else echo "Giu khoa dang nhap cu"; fi
+          echo "::add-mask::$K"
+          rm -rf "$T"
+          ids=""
+          for f in .deploy-id-thu .deploy-id; do if [ -s "$f" ]; then ids="$ids'$(tr -d ' \n' < $f)',"; fi; done
+          if [ -n "${{ inputs.ma_link_thu }}" ]; then ids="$ids'${{ inputs.ma_link_thu }}',"; fi
+          printf "var KHOA_DN='%s';\nvar DN_CHO_PHEP=[%s];\n" "$K" "${ids%,}" > "$D/khoa-dn.js"
+          cd "$D"
+          clasp push --force
+          if [ -s .deploy-id ]; then
+            clasp deploy --deploymentId "$(cat .deploy-id)" --description "Dang nhap App Van ban" | tee /tmp/depdn.txt
+          else
+            clasp deploy --description "Dang nhap App Van ban" | tee /tmp/depdn.txt
+          fi
+          DNID=$(grep -o 'AKfycb[A-Za-z0-9_-]*' /tmp/depdn.txt | head -1)
+          echo "LINK DANG NHAP: https://script.google.com/macros/s/$DNID/exec"
+          echo "### Link script dang nhap: https://script.google.com/macros/s/$DNID/exec" >> "$GITHUB_STEP_SUMMARY"
+          printf "var KHOA_DN='%s';\nvar DN_URL='https://script.google.com/macros/s/%s/exec';\n" "$K" "$DNID" > "$GITHUB_WORKSPACE/app-thong-bao/script/khoa-dn.js"
+          rm -f "$D/khoa-dn.js"
       - name: Day ma len script
-        if: ${{ !inputs.tao_du_an && inputs.quay_lai_phien_ban == '' }}
+        if: ${{ !inputs.tao_du_an && !inputs.tao_du_an_dn && inputs.quay_lai_phien_ban == '' }}
         run: clasp push --force
       - name: Trien khai link chinh
-        if: ${{ !inputs.tao_du_an && inputs.trien_khai && inputs.quay_lai_phien_ban == '' }}
+        if: ${{ !inputs.tao_du_an && !inputs.tao_du_an_dn && inputs.trien_khai && inputs.quay_lai_phien_ban == '' }}
         run: clasp deploy --deploymentId "$(cat .deploy-id)" --description "${{ inputs.ghi_chu }}"
       - name: Trien khai link THU
-        if: ${{ !inputs.tao_du_an && inputs.trien_khai_thu && inputs.quay_lai_phien_ban == '' }}
+        if: ${{ !inputs.tao_du_an && !inputs.tao_du_an_dn && inputs.trien_khai_thu && inputs.quay_lai_phien_ban == '' }}
         run: |
           if [ -n "${{ inputs.ma_link_thu }}" ]; then
             clasp deploy --deploymentId "${{ inputs.ma_link_thu }}" --description "THU: ${{ inputs.ghi_chu }}" | tee /tmp/dep.txt
@@ -96,9 +140,9 @@ jobs:
           echo "LINK THU: https://script.google.com/macros/s/$id/exec"
           echo "### Link thu App Thong bao: https://script.google.com/macros/s/$id/exec" >> "$GITHUB_STEP_SUMMARY"
       - name: Lui link chinh ve phien ban cu
-        if: ${{ !inputs.tao_du_an && inputs.quay_lai_phien_ban != '' }}
+        if: ${{ !inputs.tao_du_an && !inputs.tao_du_an_dn && inputs.quay_lai_phien_ban != '' }}
         run: clasp deploy --deploymentId "$(cat .deploy-id)" --versionNumber "${{ inputs.quay_lai_phien_ban }}" --description "Lui ve phien ban ${{ inputs.quay_lai_phien_ban }}"
       - name: Xoa chia khoa
         if: always()
         working-directory: ${{ github.workspace }}
-        run: rm -f ~/.clasprc.json
+        run: rm -f ~/.clasprc.json app-thong-bao/script/khoa-dn.js app-thong-bao/dang-nhap/khoa-dn.js
