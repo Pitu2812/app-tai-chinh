@@ -1074,10 +1074,12 @@ function thieuBatBuoc(){if(laG2())return thieuTtr();const o=S.o,k=S.kind,t=[];
 /* H 26/12 11:08: ô bảng các khoản (VPTU) sửa thẳng trên xem trước, đồng bộ với Bảng các khoản, tính lại tổng và bằng chữ */
 /* H 27/12: Mục đích và tên khoản (một khoản) là cùng một nội dung; sửa bên trái hay trên xem trước thì chỗ kia đổi theo */
 const mdKey=s=>String(s||'').replace(/\s+/g,' ').trim().toLowerCase().replace(/^kinh phí\s+/,'').replace(/[.;,]+$/,'');
-function datMuc(v){const o=S.o,cu=o.muc_dich||'';if(!v||v===cu)return;o.muc_dich=v;if(S.kind==='vptu')o.mdSua=true;
-  (o.khoan||[]).forEach(k=>{if(cu&&mdKey(k.ten)===mdKey(cu))k.ten=v});
+/* H 27/12: câu "để ..." của TB đơn vị ghi đúng mục đích sau chữ "để" của QĐ UBND tỉnh, không ghi "để Kinh phí ..."; tên khoản trong bảng vẫn giữ chữ "Kinh phí" nếu có */
+const boKinhPhi=s=>String(s||'').trim().replace(/^kinh phí\s+(?:để\s+)?/i,'');
+function datMuc(v){const o=S.o,cu=o.muc_dich||'';if(S.kind==='vptu')v=boKinhPhi(v);if(!v||v===cu)return;o.muc_dich=v;if(S.kind==='vptu')o.mdSua=true;
+  (o.khoan||[]).forEach(k=>{if(cu&&mdKey(k.ten)===mdKey(cu))k.ten=/^kinh phí\s/i.test(k.ten||'')&&!/^kinh phí\s/i.test(v)?'Kinh phí '+v:v});
   Object.keys(S.edits||{}).forEach(k=>{if(cu&&typeof S.edits[k]==='string'&&S.edits[k].includes(cu))S.edits[k]=S.edits[k].split(cu).join(v)})}
-function tenDoi(cu,moi){const o=S.o;if(!o||!moi||cu===moi||(o.khoan||[]).length!==1)return;if(o.muc_dich&&mdKey(o.muc_dich)===mdKey(cu)){const md=o.muc_dich;o.muc_dich=moi;if(S.kind==='vptu')o.mdSua=true;
+function tenDoi(cu,moi){const o=S.o;if(!o||!moi||cu===moi||(o.khoan||[]).length!==1)return;if(o.muc_dich&&mdKey(o.muc_dich)===mdKey(cu)){const md=o.muc_dich;o.muc_dich=S.kind==='vptu'?boKinhPhi(moi):moi;moi=o.muc_dich;if(S.kind==='vptu')o.mdSua=true;
   Object.keys(S.edits||{}).forEach(k=>{if(typeof S.edits[k]==='string'&&S.edits[k].includes(md))S.edits[k]=S.edits[k].split(md).join(moi)})}}
 function mucTuDoan(k,v,cur){const md=S.o&&S.o.muc_dich;if(!md||typeof cur!=='string')return false;const i=cur.indexOf(md);if(i<0)return false;
   const pre=cur.slice(0,i).replace(/\s+/g,' ').trimStart(),suf=cur.slice(i+md.length).replace(/\s+/g,' ').trimEnd();if(!v.startsWith(pre)||!v.endsWith(suf)||v.length<pre.length+suf.length)return false;
@@ -1111,7 +1113,7 @@ async function taoBan(){const o=S.o,k=S.kind;let T;if(k==='ttr'||k==='tdv')retur
   if(k==='nhieu'){T=apEdits(textNhieuXa(S.Ds[0],o));return {T,m:apTheThuc(await wordNhieuXa(T,o))}}
   T=apEdits(textVptu(S.Ds,o));return {T,m:apTheThuc(await wordVptu(T,o))}}
 let capNhatDang=null;
-async function capNhat(){if(!S.Ds.length)return;const my={};capNhatDang=my;
+async function capNhat(){if(!S.Ds.length)return;if(S.kind==='vptu'&&S.o&&/^kinh phí\s/i.test(S.o.muc_dich||''))S.o.muc_dich=boKinhPhi(S.o.muc_dich);const my={};capNhatDang=my;
   try{const r=await taoBan();if(capNhatDang!==my)return;S.T=r.T;S.m=r.m;
     $('#a4').innerHTML=renderDoc(r.m,S.edits);$('#a4b').innerHTML=r.m2?renderDoc(r.m2,S.edits):'';$('#a4').style.padding=leA4(r.m);if(r.m2)$('#a4b').style.padding=leA4(r.m2);veTtrTabs();$('#cPrev').classList.remove('hide');
     document.querySelectorAll('#a4 [data-k],#a4b [data-k]').forEach(el=>el.addEventListener('blur',()=>{const k=el.dataset.k,v=el.innerText.replace(/\u00a0/g,' ').replace(/\n+/g,' ').replace(/ {2,}/g,' ').trim();if(suaOBang(k,v))return;const mm=k.match(/^(nn|kg|ct|cc|mu|qcc|qmu|umu)(\d+)$/),arr=mm&&Array.isArray(S.T[mm[1]]),cur=arr?S.T[mm[1]][+mm[2]]:S.T[k];if(v!==cur&&!arr&&mucTuDoan(k,v,cur))return;if(v!==cur){S.edits[k]=v;capNhat()}}));
