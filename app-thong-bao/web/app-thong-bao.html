@@ -756,6 +756,18 @@ function textVptu(Ds,o){const D=Ds,dv=o.dv,tong=o.khoan.reduce((s,k)=>s+(+k.tien
   return {cc,tb:'Sở Tài chính thông báo kinh phí bổ sung dự toán chi NSNN năm 2026 cho '+dv+' theo '+dan+' của Ủy ban nhân dân tỉnh, cụ thể như sau: ',
     chu:'(Số tiền bằng chữ: '+bangChu(tong)+').',vv:'V/v thông báo bổ sung dự toán chi NSNN năm 2026 cho '+dv+vvQd(D),
     kg:['- '+dv+';','- Kho bạc nhà nước khu vực XVIII.'],ky:o.ky,luu:luuDong(o),tong}}
+/* H 27/12: bảng TB đơn vị rộng bằng lề chữ (9.072), cột Tên đơn vị gần nửa bảng, cột mã hẹp, Số tiền vừa một dòng */
+function datCotBang(t,W,ind){const N=W_NS_(t),tp=kids(t,'tblPr')[0],gr=kids(t,'tblGrid')[0];if(!gr)return;let gc=kids(gr,'gridCol');
+  if(gc.length>W.length)gc.filter(g=>(+g.getAttributeNS(N,'w')||0)<60).forEach(g=>g.remove());gc=kids(gr,'gridCol');if(gc.length!==W.length)return;
+  gc.forEach((g,k)=>g.setAttributeNS(N,'w:w',String(W[k])));const tong=W.reduce((a,b)=>a+b,0);
+  if(tp){const tw=kids(tp,'tblW')[0];if(tw){tw.setAttributeNS(N,'w:w',String(tong));tw.setAttributeNS(N,'w:type','dxa')}const ti=kids(tp,'tblInd')[0];if(ti)ti.setAttributeNS(N,'w:w',String(ind||0))}
+  const mk=(pr,n)=>{let e=kids(pr,n)[0];if(!e){e=t.ownerDocument.createElementNS(N,'w:'+n);pr.insertBefore(e,pr.firstChild)}return e};
+  kids(t,'tr').forEach(tr=>{const trPr=kids(tr,'trPr')[0];if(trPr)['gridBefore','gridAfter','wBefore','wAfter'].forEach(n=>kids(trPr,n).forEach(e=>e.remove()));
+    const C=kids(tr,'tc'),sp=C.map((tc,k)=>C.length>=W.length?1:k===0?W.length-(C.length-1):1);let c=0;
+    C.forEach((tc,k)=>{let pr=kids(tc,'tcPr')[0];if(!pr){pr=t.ownerDocument.createElementNS(N,'w:tcPr');tc.insertBefore(pr,tc.firstChild)}
+      kids(pr,'gridSpan').forEach(e=>e.remove());if(sp[k]>1){const g=t.ownerDocument.createElementNS(N,'w:gridSpan');g.setAttributeNS(N,'w:val',String(sp[k]));const tw0=kids(pr,'tcW')[0];if(tw0)tw0.after(g);else pr.insertBefore(g,pr.firstChild)}
+      const w=W.slice(c,c+sp[k]).reduce((a,b)=>a+b,0);c+=sp[k];const tw=mk(pr,'tcW');tw.setAttributeNS(N,'w:w',String(w));tw.setAttributeNS(N,'w:type','dxa')})})}
+const W_NS_=t=>t.namespaceURI;
 async function wordVptu(T,o){const m=await moMau('mau-vptu.docx'),P=paras(m.doc),KEY=new Map(),tb=tables(m.doc),t0=tb[0],t1=tb[1],t2=tb[tb.length-1];
   setText(tcParas(tcs(trs(t0)[0])[1])[3],'Tây Ninh, ngày          tháng  '+thangNd30(o.thang)+'  năm 2026');
   const vv=tcParas(tcs(trs(t0)[1])[0])[0];setText(vv,T.vv);KEY.set(vv,'vv');
@@ -768,6 +780,7 @@ async function wordVptu(T,o){const m=await moMau('mau-vptu.docx'),P=paras(m.doc)
     const vals=['- '+k.ten,k.chuong||'509',k.nganh||'351',k.nguon||'',fmt(k.tien)],ks=['ten','chuong','nganh','nguon','tien'];tcs(tr).forEach((tc,j)=>{if(j<vals.length){const p=tcParas(tc)[0];setText(p,vals[j]);KEY.set(p,'kh'+ks[j]+i)}})});
   if(!o.khoan.length)mau.remove();
   tcs(tongTr).slice(1).forEach(tc=>setText(tcParas(tc)[0],fmt(T.tong)));
+  datCotBang(t1,[4072,1200,1020,1020,1760],0);
   const c=tcs(trs(t2)[0]);tcParas(c[0]).forEach(p=>{if(/^- Lưu:/.test(ptext(p).trim())){setText(p,T.luu);KEY.set(p,'luu')}});
   const kp=tcParas(c[1]).filter(p=>ptext(p).trim()).pop();setText(kp,T.ky);KEY.set(kp,'ky');
   m.KEY=KEY;return m}
