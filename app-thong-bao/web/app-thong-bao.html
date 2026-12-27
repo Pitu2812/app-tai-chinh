@@ -753,7 +753,7 @@ function textVptu(Ds,o){const D=Ds,dv=o.dv,tong=o.khoan.reduce((s,k)=>s+(+k.tien
   const cc=D.length===1?'Căn cứ Quyết định số '+D[0].so+'/QĐ-UBND ngày '+D[0].ngay+' của Ủy ban nhân dân tỉnh Tây Ninh '+ty+'.'
     :'Căn cứ các Quyết định của Ủy ban nhân dân tỉnh Tây Ninh: '+D.map(d=>'số '+d.so+'/QĐ-UBND ngày '+d.ngay).join(', ')+' '+ty+'.';
   const dan=D.length===1?'Quyết định số '+D[0].so+'/QĐ-UBND ngày '+D[0].ngay:'các Quyết định số '+D.map(d=>d.so+'/QĐ-UBND ngày '+d.ngay).join(', ');
-  return {cc,tb:'Sở Tài chính thông báo kinh phí bổ sung dự toán chi NSNN năm 2026 cho '+dv+' để '+o.muc_dich+' theo '+dan+' của Ủy ban nhân dân tỉnh, cụ thể như sau: ',
+  return {cc,tb:'Sở Tài chính thông báo kinh phí bổ sung dự toán chi NSNN năm 2026 cho '+dv+' theo '+dan+' của Ủy ban nhân dân tỉnh, cụ thể như sau: ',
     chu:'(Số tiền bằng chữ: '+bangChu(tong)+').',vv:'V/v thông báo bổ sung dự toán chi NSNN năm 2026 cho '+dv+vvQd(D),
     kg:['- '+dv+';','- Kho bạc nhà nước khu vực XVIII.'],ky:o.ky,luu:luuDong(o),tong}}
 async function wordVptu(T,o){const m=await moMau('mau-vptu.docx'),P=paras(m.doc),KEY=new Map(),tb=tables(m.doc),t0=tb[0],t1=tb[1],t2=tb[tb.length-1];
@@ -811,7 +811,7 @@ function kiemTra(Ds,info,pl){const rows=[],ok='<span class="badge b-ok">khớp</
     rows.push(['Đoạn "Sở Tài chính thông báo..." dẫn đủ các QĐ',Ds.map(d=>d.so).join(', '),info.qdDoanTb.join(', ')||'không dẫn số QĐ',thieu.length?warn('nên sửa')+' thiếu '+thieu.join(', '):ok])}
   if(S.kind==='vptu'){const vv=(info.body.match(/V\/v[^\n|]*/)||[''])[0],thieuQd=Ds.filter(d=>!vv.includes(d.so+'/QĐ-UBND'));
     rows.push(['V/v dẫn số Quyết định',Ds.map(d=>d.so+'/QĐ-UBND').join(', '),vv?(thieuQd.length?'thiếu '+thieuQd.map(d=>d.so).join(', '):'có'):'không thấy dòng V/v',vv&&!thieuQd.length?ok:warn('nên sửa')]);
-    const tb=chuanQt(info.body);Ds.filter(d=>d.muc_dich).forEach(d=>{const g=tb.includes(chuanQt('để '+d.muc_dich));rows.push(['Mục đích giống QĐ '+d.so,d.muc_dich,g?'giống':'khác Quyết định',g?ok:warn('xem lại')])})}
+    }
   rows.push(...kiemQuyTac(info.body,'tb'));
   const nBad=rows.filter(r=>/b-bad/.test(r[3])).length,nWarn=rows.filter(r=>/b-warn/.test(r[3])).length;
   return {rows,nBad,nWarn}}
@@ -1015,8 +1015,7 @@ function veThongTin(){if(laG2())return veThongTinTtr();const d=S.Ds[0],o=S.o,k=S
     h+=dtcHtml(o);const thieu=d.ds_xa.filter(x=>!dmXa(x));if(thieu.length)h+='<div class="msg warn">Chưa thấy trong danh mục: '+esc(thieu.join(', '))+'.</div>'}
   if(k==='vptu'){
     h+='<div class="f2"><label class="f">Đơn vị nhận<input id="oDv" value="'+esc(o.dv)+'"></label><label class="f">Mã số đơn vị<input id="oMaDv" value="'+esc(o.ma_dv)+'"></label></div>'+
-      '<div class="f2"><label class="f">Người ký<select id="oKy">'+PGD7.map(n=>'<option'+(n===o.ky?' selected':'')+'>'+n+'</option>').join('')+'</select></label><span></span></div>'+
-      '<label class="f full">Mục đích (sau chữ "để")<textarea id="oMuc" class="autog" rows="2">'+esc(o.muc_dich)+'</textarea></label>'}
+      '<div class="f2"><label class="f">Người ký<select id="oKy">'+PGD7.map(n=>'<option'+(n===o.ky?' selected':'')+'>'+n+'</option>').join('')+'</select></label><span></span></div>'}
   if(k==='mot'&&o.ct&&o.ct.length){const s=o.ct.filter(x=>x.la).reduce((a,x)=>a+x.tien,0);
     h+='<h3 style="font-size:15px;margin:14px 0 6px">Các khoản trong Điều 1 <span class="i" tabindex="0" data-tip="Quyết định chia nhiều khoản. App chép nguyên văn từng khoản vào thông báo. Mã dự phòng chọn theo từng khoản; app gợi ý theo từ khóa trong Danh mục mã dự phòng (Nghị định 154/2025/NĐ-CP mã 023, còn lại mã 200). Bạn đổi được.">i</span> '+(s===d.so_tien?'<span class="badge b-ok">các khoản cộng '+fmt(s)+' khớp Điều 1</span>':'<span class="badge b-bad">các khoản cộng '+fmt(s)+', Điều 1 là '+fmt(d.so_tien)+'</span>')+'</h3>'+
       '<div class="scroll"><table class="t"><thead><tr><th>Nội dung (chép từ quyết định)</th><th class="num" style="width:140px">Số tiền</th><th style="width:150px">Mã dự phòng</th></tr></thead><tbody>'+
@@ -1056,9 +1055,9 @@ function ganSuKienThongTin(){const on=(id,ev,f)=>{const e=$(id);if(e)e.addEventL
   document.querySelectorAll('[data-ct]').forEach(sl=>sl.addEventListener('change',e=>{S.o.ct[+e.target.dataset.ct].dp=e.target.value;capNhat()}));
   document.querySelectorAll('[data-xoa]').forEach(b=>b.addEventListener('click',e=>{S.pl.splice(+e.target.dataset.xoa,1);veThongTin();capNhat()}));
   on('#plThem','click',()=>{S.pl.push({stt:S.pl.length+1,ten:'',tien:0,gc:''});veThongTin()});
-  document.querySelectorAll('[data-kh]').forEach(inp=>inp.addEventListener('change',e=>{const i=+e.target.dataset.kh,f=e.target.dataset.f,k=S.o.khoan[i],cuTen=k.ten;k[f]=f==='tien'?soTien(e.target.value)||0:e.target.value.trim();
+  document.querySelectorAll('[data-kh]').forEach(inp=>inp.addEventListener('change',e=>{const i=+e.target.dataset.kh,f=e.target.dataset.f,k=S.o.khoan[i];k[f]=f==='tien'?soTien(e.target.value)||0:e.target.value.trim();
     if(f==='nguon'&&k.nguon){const nho=JSON.parse(ls('ma_nguon')||'{}');nho[xaKey(k.ten)]=k.nguon;ls('ma_nguon',JSON.stringify(nho))}
-    if(f==='ten')tenDoi(cuTen,k.ten);if((f==='ten'||f==='tien')&&!S.o.mdSua)S.o.muc_dich=mucDichVptu(S.o.khoan);veThongTin();capNhat()}));
+    if((f==='ten'||f==='tien')&&!S.o.mdSua)S.o.muc_dich=mucDichVptu(S.o.khoan);veThongTin();capNhat()}));
   document.querySelectorAll('[data-xkh]').forEach(b=>b.addEventListener('click',e=>{S.o.khoan.splice(+e.target.dataset.xkh,1);if(!S.o.mdSua)S.o.muc_dich=mucDichVptu(S.o.khoan);veThongTin();capNhat()}));
   on('#khThem','click',()=>{S.o.khoan.push({ten:'',tien:0,chuong:'509',nganh:'351',nguon:''});veThongTin()})}
 
@@ -1072,20 +1071,16 @@ function thieuBatBuoc(){if(laG2())return thieuTtr();const o=S.o,k=S.kind,t=[];
   if(!o.soan)t.push('ghi ký hiệu người soạn ở dòng Lưu (đặt một lần ở mục Tài khoản)');
   return t}
 /* H 26/12 11:08: ô bảng các khoản (VPTU) sửa thẳng trên xem trước, đồng bộ với Bảng các khoản, tính lại tổng và bằng chữ */
-/* H 27/12: Mục đích và tên khoản (một khoản) là cùng một nội dung; sửa bên trái hay trên xem trước thì chỗ kia đổi theo */
-const mdKey=s=>String(s||'').replace(/\s+/g,' ').trim().toLowerCase().replace(/^kinh phí\s+/,'').replace(/[.;,]+$/,'');
-/* H 27/12: câu "để ..." của TB đơn vị ghi đúng mục đích sau chữ "để" của QĐ UBND tỉnh, không ghi "để Kinh phí ..."; tên khoản trong bảng vẫn giữ chữ "Kinh phí" nếu có */
+/* H 27/12: ô Mục đích chỉ đồng bộ với đoạn văn "để ..."; tên khoản trong bảng là nội dung khác, chỉ đồng bộ với ô Tên khoản */
+/* H 27/12: câu "để ..." của TB đơn vị ghi đúng mục đích sau chữ "để" của QĐ UBND tỉnh, không ghi "để Kinh phí ..." */
 const boKinhPhi=s=>String(s||'').trim().replace(/^kinh phí\s+(?:để\s+)?/i,'');
 function datMuc(v){const o=S.o,cu=o.muc_dich||'';if(S.kind==='vptu')v=boKinhPhi(v);if(!v||v===cu)return;o.muc_dich=v;if(S.kind==='vptu')o.mdSua=true;
-  (o.khoan||[]).forEach(k=>{if(cu&&mdKey(k.ten)===mdKey(cu))k.ten=/^kinh phí\s/i.test(k.ten||'')&&!/^kinh phí\s/i.test(v)?'Kinh phí '+v:v});
   Object.keys(S.edits||{}).forEach(k=>{if(cu&&typeof S.edits[k]==='string'&&S.edits[k].includes(cu))S.edits[k]=S.edits[k].split(cu).join(v)})}
-function tenDoi(cu,moi){const o=S.o;if(!o||!moi||cu===moi||(o.khoan||[]).length!==1)return;if(o.muc_dich&&mdKey(o.muc_dich)===mdKey(cu)){const md=o.muc_dich;o.muc_dich=S.kind==='vptu'?boKinhPhi(moi):moi;moi=o.muc_dich;if(S.kind==='vptu')o.mdSua=true;
-  Object.keys(S.edits||{}).forEach(k=>{if(typeof S.edits[k]==='string'&&S.edits[k].includes(md))S.edits[k]=S.edits[k].split(md).join(moi)})}}
 function mucTuDoan(k,v,cur){const md=S.o&&S.o.muc_dich;if(!md||typeof cur!=='string')return false;const i=cur.indexOf(md);if(i<0)return false;
   const pre=cur.slice(0,i).replace(/\s+/g,' ').trimStart(),suf=cur.slice(i+md.length).replace(/\s+/g,' ').trimEnd();if(!v.startsWith(pre)||!v.endsWith(suf)||v.length<pre.length+suf.length)return false;
   const moi=v.slice(pre.length,v.length-suf.length).trim();if(!moi||moi===md)return false;datMuc(moi);delete S.edits[k];veThongTin();capNhat();return true}
 function suaOBang(k,v){const m=k.match(/^kh(ten|chuong|nganh|nguon|tien)(\d+)$/);if(!m)return false;const x=(S.o.khoan||[])[+m[2]];if(!x)return true;const f=m[1];
-  const nv=f==='tien'?(soTien(v)||0):f==='ten'?v.replace(/^[-–]\s*/,''):v;if(String(nv)===String(x[f]==null?'':x[f]))return true;const cuTen=x.ten;x[f]=nv;if(f==='ten')tenDoi(cuTen,nv);
+  const nv=f==='tien'?(soTien(v)||0):f==='ten'?v.replace(/^[-–]\s*/,''):v;if(String(nv)===String(x[f]==null?'':x[f]))return true;x[f]=nv;
   if(f==='nguon'&&nv){const nho=JSON.parse(ls('ma_nguon')||'{}');nho[xaKey(x.ten)]=nv;ls('ma_nguon',JSON.stringify(nho))}
   if((f==='ten'||f==='tien')&&!S.o.mdSua)S.o.muc_dich=mucDichVptu(S.o.khoan);veThongTin();capNhat();return true}
 /* H 26/12 11:12-11:13: thông tin bắt buộc vẫn bắt buộc. Bấm Xuất khi còn thiếu: lần đầu báo đỏ trên xem trước đúng chỗ thiếu, cuộn tới, mở ô cần nhập;
@@ -1113,7 +1108,7 @@ async function taoBan(){const o=S.o,k=S.kind;let T;if(k==='ttr'||k==='tdv')retur
   if(k==='nhieu'){T=apEdits(textNhieuXa(S.Ds[0],o));return {T,m:apTheThuc(await wordNhieuXa(T,o))}}
   T=apEdits(textVptu(S.Ds,o));return {T,m:apTheThuc(await wordVptu(T,o))}}
 let capNhatDang=null;
-async function capNhat(){if(!S.Ds.length)return;if(S.kind==='vptu'&&S.o&&/^kinh phí\s/i.test(S.o.muc_dich||''))S.o.muc_dich=boKinhPhi(S.o.muc_dich);const my={};capNhatDang=my;
+async function capNhat(){if(!S.Ds.length)return;if(S.kind==='vptu'&&S.o&&/^kinh phí\s/i.test(S.o.muc_dich||''))S.o.muc_dich=boKinhPhi(S.o.muc_dich);if(S.kind==='vptu'&&S.edits&&/^Sở Tài chính thông báo kinh phí bổ sung .+ để .+ theo (?:các )?Quyết định/.test(S.edits.tb||''))delete S.edits.tb;const my={};capNhatDang=my;
   try{const r=await taoBan();if(capNhatDang!==my)return;S.T=r.T;S.m=r.m;
     $('#a4').innerHTML=renderDoc(r.m,S.edits);$('#a4b').innerHTML=r.m2?renderDoc(r.m2,S.edits):'';$('#a4').style.padding=leA4(r.m);if(r.m2)$('#a4b').style.padding=leA4(r.m2);veTtrTabs();$('#cPrev').classList.remove('hide');
     document.querySelectorAll('#a4 [data-k],#a4b [data-k]').forEach(el=>el.addEventListener('blur',()=>{const k=el.dataset.k,v=el.innerText.replace(/\u00a0/g,' ').replace(/\n+/g,' ').replace(/ {2,}/g,' ').trim();if(suaOBang(k,v))return;const mm=k.match(/^(nn|kg|ct|cc|mu|qcc|qmu|umu)(\d+)$/),arr=mm&&Array.isArray(S.T[mm[1]]),cur=arr?S.T[mm[1]][+mm[2]]:S.T[k];if(v!==cur&&!arr&&mucTuDoan(k,v,cur))return;if(v!==cur){S.edits[k]=v;capNhat()}}));
@@ -1483,7 +1478,7 @@ const NT_HOC=[['Tiêu đề TB bổ sung có mục tiêu chỉ "Về việc bổ
   ['Bổ sung kinh phí = Tờ trình STC kèm dự thảo QĐ; Cân đối dự toán = Công văn STC kèm dự thảo Công văn UBND tỉnh','25/12','Văn bản đơn vị'],
   ['Loại văn bản do người soạn chọn, app không tự chọn, không khóa; đầu vào của xã có thể là công văn','26/12','Tờ trình'],
   ['V/v thông báo đơn vị ghi kèm "theo Quyết định số X/QĐ-UBND ngày D của UBND tỉnh"','26/12','Thông báo đơn vị'],
-  ['Mục đích sau chữ "để" lấy nguyên văn Điều 1 Quyết định, không tự thêm chữ','26/12','Thông báo đơn vị'],
+  ['Đoạn "Sở Tài chính thông báo kinh phí ... cho đơn vị theo Quyết định số ..., cụ thể như sau:" không ghi mục đích "để ..."; nội dung chi nằm ở tên khoản trong bảng','27/12','Thông báo đơn vị'],
   ['Thông báo từ QĐ dùng nguồn giảm chi QĐ khác thì tự ghi "Đã QĐ" ở Nguồn đơn vị','26/12','Nguồn đơn vị'],
   ['Bổ sung một nguồn: Tờ trình STC tách đoạn "Nguồn kinh phí: từ ..." riêng; dự thảo QĐ ghi nguồn trong ngoặc sau tên đơn vị. Nhiều nguồn giữ các dòng nguồn riêng','26/12','Văn bản đơn vị']];
 async function veQtThem(){const h=$('#qtHoc');if(h)h.innerHTML='<div class="scroll"><table class="t"><thead><tr><th>Nguyên tắc app đang theo</th><th>Bạn dặn</th><th>Loại</th></tr></thead><tbody>'+NT_HOC.map(r=>'<tr><td>'+esc(r[0])+'</td><td>'+r[1]+'</td><td>'+esc(r[2])+'</td></tr>').join('')+'</tbody></table></div><div class="mut" style="font-size:13px;margin-top:6px">Phần này không sửa trên app: muốn đổi nguyên tắc nào bạn nhắn, trợ lý lên trang duyệt rồi mới sửa.</div>';
