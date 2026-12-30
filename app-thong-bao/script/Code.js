@@ -209,7 +209,7 @@ function ndvKiem_(o, me) {
   (o.ds || []).forEach(function (k) {
     var n = ndvTim_(d, k.dv, k.so);
     if (!n) { out.push({ co: false }); return; }
-    var con = ndvCon_(d, n, o.hs), r = { co: true, du: tong[n.id] <= con };
+    var con = ndvCon_(d, n, o.hs), r = { co: true, du: tong[n.id] <= con, ten: n.ten || '' }; // ten: tên nguồn ghi vào Tờ trình, QĐ (H 30/12)
     if (me.role === 'admin') { r.con = con; r.giao = +n.tien || 0; }
     out.push(r);
   });

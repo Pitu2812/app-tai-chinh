@@ -2026,7 +2026,9 @@ function textTtr(d,o){const tenx=tenXaTtr(d),tong=tongTtr(o),dsCs=[];o.nhom.forE
     tien:o.qua+', để đảm bảo kịp thời thực hiện '+o.muc+' trên địa bàn '+tenx+', Sở Tài chính kính trình UBND tỉnh xuất ngân sách tỉnh, số tiền '+fmt(tong)+' đồng ('+bangChu(tong)+') bổ sung có mục tiêu năm 2026 cho ngân sách '+tenx+' để thực hiện các nhiệm vụ chi, cụ thể:',
     mu,tn:'UBND '+tenx+' chịu trách nhiệm toàn diện về tính chính xác của các nội dung, số liệu đã báo cáo, đồng thời chịu trách nhiệm quản lý, sử dụng và quyết toán kinh phí nguồn cải cách tiền lương theo quy định hiện hành.',
     ht:'Trường hợp số bổ sung có mục tiêu từ ngân sách cấp tỉnh cho ngân sách cấp xã còn dư hoặc hết nhiệm vụ chi theo quy định của pháp luật, đề nghị UBND '+tenx+' kịp thời hoàn trả ngân sách cấp tỉnh theo quy định của Luật Ngân sách nhà nước.',
-    ket:'Với nội dung trên, Sở Tài chính kính trình Ủy ban nhân dân tỉnh xem xét, quyết định./.',/* H chốt 30/12 */nn:['- Như trên;','- Ban Giám đốc STC;',luuDong(o)],ky:o.ky||''};
+    ket:'Với nội dung trên, Sở Tài chính kính trình Ủy ban nhân dân tỉnh xem xét, quyết định./.',/* H chốt 30/12 */
+    cd:o.tuCd||'',/* khoản xã tự cân đối: chỉ Tờ trình (H duyệt 30/12 D4) */
+    nn:['- Như trên;','- UBND, PKT '+tenx+';','- Ban Giám đốc STC;',luuDong(o)],/* thêm UBND, PKT xã như Thạnh Lợi (H duyệt 30/12 D6) */ky:o.ky||''};
   if(o.kemQd)Object.assign(T,{qtieu_de:'Về việc bổ sung có mục tiêu năm 2026 cho ngân sách '+tenx,qcc:ccDsQd(d,o).map(e=>'Căn cứ '+(e.q||e.t)+';'),
     qtheo:'Theo đề nghị của Giám đốc Sở Tài chính tại Tờ trình số        /TTr-STC ngày       /'+pad2(pha)+'/2026.',
     qd1:'Điều 1. Xuất ngân sách tỉnh năm 2026, số tiền '+fmt(tong)+' đồng ('+bangChu(tong)+') bổ sung có mục tiêu năm 2026 cho ngân sách '+tenx+' để thực hiện các nhiệm vụ chi, cụ thể:',qmu:mu.slice(),
@@ -2049,6 +2051,7 @@ async function wordTtr(T,o){const m=await moMau('mau-to-trinh-stc.docx'),P=paras
   datDs(P[8],P[16],T.cc,'cc',KEY);P.slice(7,16).forEach(p=>p.remove());
   vietDoan(P[17],T.tien);KEY.set(P[17],'tien');
   datDs(P[18],P[20],T.mu,'mu',KEY,vietDoan);P[18].remove();P[19].remove();
+  if(T.cd){const c=P[20].cloneNode(true);P[20].parentNode.insertBefore(c,P[20]);setText(c,T.cd);KEY.set(c,'cd')}
   [[20,'tn'],[21,'ht'],[22,'ket']].forEach(([i,k])=>{setText(P[i],T[k]);KEY.set(P[i],k)});
   const hd=tcParas(tcs(trs(tables(m.doc)[0])[3])[1]).find(p=>/tháng/.test(ptext(p)));if(hd)setText(hd,ptext(hd).replace(/tháng \d+/,'tháng '+o.thang));
   noiNhan(m.doc,T.nn,T.ky,KEY);m.KEY=KEY;return m}
@@ -2142,7 +2145,8 @@ function veThongTinTtr(){if(S.kind==='tdv')return veThongTinDv();const d=S.Ds[0]
         '<label>Nguồn ngân sách tỉnh<select data-g="'+i+'" data-f="nguon"><option value="">-- chọn --</option>'+Object.keys(NGUON_TTR).map(k=>'<option value="'+k+'"'+(k===g.nguon?' selected':'')+'>'+esc(NGUON_TTR[k].ten)+'</option>').join('')+'</select></label></div>'+
         (g.cs?'<details class="ndG"><summary>Câu ghi ở mục nguồn</summary><textarea class="autog" rows="3" data-g="'+i+'" data-f="nd" placeholder="'+esc((cs||{}).nd||'')+'">'+esc(g.nd||'')+'</textarea><small>Để trống thì dùng câu của danh mục (chữ mờ).</small></details>':'')+'</div>'}).join('')+
     '<div class="csCong"><span>Cộng '+(o.nhom.reduce((a,g)=>a+(+g.so_nguoi||0),0)||'')+' người · xã đề nghị '+fmt((d.nhom||[]).reduce((a,g)=>a+g.tienXa,0))+'</span><b>'+fmt(tong)+' đồng</b></div><button class="btn ghost sm" id="gThem">Thêm dòng chính sách</button></div>';
-  h+='<label class="f full">Câu mở đầu (trước "để đảm bảo kịp thời thực hiện")<input id="oQua" value="'+esc(o.qua)+'"></label><label class="f full">Mục đích (sau "kịp thời thực hiện")<textarea id="oMucT" class="autog" rows="2">'+esc(o.muc)+'</textarea></label>';
+  h+='<label class="f full">Câu mở đầu (trước "để đảm bảo kịp thời thực hiện")<input id="oQua" value="'+esc(o.qua)+'"></label><label class="f full">Mục đích (sau "kịp thời thực hiện")<textarea id="oMucT" class="autog" rows="2">'+esc(o.muc)+'</textarea></label>'+
+    '<label class="f full">Khoản xã tự cân đối <span class="mut">(không bắt buộc; chỉ ghi vào Tờ trình, không vào QĐ, không cộng tiền)</span><textarea id="oTuCd" class="autog" rows="2" placeholder="Ví dụ: Riêng kinh phí nộp trả 02% kinh phí công đoàn theo kiến nghị của Kiểm toán nhà nước ..., đề nghị Ủy ban nhân dân '+esc(tenx)+' cân đối, sắp xếp nguồn lực tài chính của địa phương đảm bảo thực hiện.">'+esc(o.tuCd||'')+'</textarea></label>';
   h+='<h3 class="ttrH">Quyết định của xã phê duyệt danh sách <span class="i" tabindex="0" data-tip="Chỉ đưa vào căn cứ của Tờ trình STC, dự thảo QĐ bỏ. Đưa tệp QĐ của xã ở bước 2 thì app tự đọc; không có tệp thì gõ ở đây.">i</span></h3><div class="scroll"><table class="t"><thead><tr><th style="width:90px">Số</th><th style="width:120px">Ngày</th><th style="width:190px">Ai ký ban hành</th><th>Trích yếu (bắt đầu bằng "về việc")</th><th></th></tr></thead><tbody>'+
     (o.qdx||[]).map((q,i)=>'<tr><td><input data-q="'+i+'" data-f="so" value="'+esc(q.so)+'" style="width:80px"></td><td><input data-q="'+i+'" data-f="ngay" value="'+esc(q.ngay)+'" placeholder="14/12/2026" style="width:110px"></td><td><select data-q="'+i+'" data-f="cua">'+['Ủy ban nhân dân','Chủ tịch Ủy ban nhân dân'].map(c=>'<option'+(c===q.cua?' selected':'')+'>'+c+'</option>').join('')+'</select></td><td><textarea class="autog" rows="1" data-q="'+i+'" data-f="ty">'+esc(q.ty||'')+'</textarea></td><td><button class="x" data-qxoa="'+i+'">×</button></td></tr>').join('')+
     '<tr><td colspan="5"><button class="btn ghost sm" id="qThem">Thêm quyết định của xã</button></td></tr></tbody></table></div>';
@@ -2157,7 +2161,7 @@ function veThongTinTtr(){if(S.kind==='tdv')return veThongTinDv();const d=S.Ds[0]
   $('#oThang').onchange=e=>{o.thang=+e.target.value||o.thang;doi()};$('#oSoan').onchange=e=>{o.soan=e.target.value.trim();doi()};$('#oKy').onchange=e=>{o.ky=e.target.value;doi()};
   $('#tSo').onchange=e=>{const v=e.target.value.split('/');d.so=(v[0]||'').trim();d.kh=(v.slice(1).join('/')||d.kh).trim();doi()};$('#tNgay').onchange=e=>{d.ngay=e.target.value.trim();doi()};
   $('#tXa').onchange=e=>{d.xa=e.target.value.trim();d.ds_xa=[d.xa];const y=dmXa(d.xa);if(y&&y.ky)o.ky=y.ky;o.qua=o.qua.replace(/ngân sách (xã|phường) .*$/,'ngân sách '+tenXaTtr(d));lai()};
-  $('#tTy').onchange=e=>{d.trich_yeu=e.target.value.trim();doi()};$('#oQua').onchange=e=>{o.qua=e.target.value.trim();doi()};$('#oMucT').onchange=e=>{o.muc=e.target.value.trim();doi()};
+  $('#tTy').onchange=e=>{d.trich_yeu=e.target.value.trim();doi()};$('#oQua').onchange=e=>{o.qua=e.target.value.trim();doi()};$('#oMucT').onchange=e=>{o.muc=e.target.value.trim();doi()};$('#oTuCd').onchange=e=>{o.tuCd=e.target.value.trim().replace(/\s+/g,' ');doi()};
   $('#infoBody').querySelectorAll('[data-g]').forEach(el=>el.onchange=()=>{const g=o.nhom[+el.dataset.g],f=el.dataset.f,v=el.value;
     if(f==='tien')g.tien=soTienT(v);else if(f==='so_nguoi')g.so_nguoi=v.trim();else if(f==='cs'){g.cs=v;g.chac=true;const c=csOf(v);if(c)g.nguon=c.nguon;g.nd=''}else if(f==='nguon')g.nguon=v;else g[f]=v.trim();
     ['tien','cs','nguon'].includes(f)?lai():doi()});
@@ -2237,7 +2241,8 @@ function macDinhDv(d){const loai=S.ttLoai==='cd'?'cd':'bs',dv=d.dv||'',ty=(d.tri
 function ccTuCv(vb){const L=vb.filter(v=>!v.deNghi),out=[];for(let i=0;i<L.length;i++){const v=L[i],a=v.loai+' số '+v.sh+' ngày '+v.ngay;
     if(!v.duoi&&L[i+1]){const n=L[i+1];out.push({t:(v.tien||'')+a+' và '+n.loai+' số '+n.sh+' ngày '+n.ngay+(n.duoi?' '+n.duoi:''),on:true});i++;continue}
     out.push({t:(v.tien||'')+a+(v.duoi?' '+v.duoi:''),on:true})}return out}
-const cauNguonDv=(g,o)=>{const N=NGUON_DV[g.nguon];if(!N)return '';return (g.cau||N.cau).replace(/\{dv\}/g,o.dv||'đơn vị').replace('{so}',o.giam.so||'   ').replace('{ngay}',o.giam.ngay||'   /   /2026').replace('{khoan}',o.giam.khoan||'khoản   Điều 1')};
+const tenNguonSo=()=>{const k=S.ndvKq;const x=k&&k.ds&&k.ds[0];return x&&x.ten?x.ten.replace(/^nguồn\s+/i,''):''};
+const cauNguonDv=(g,o)=>{const N=NGUON_DV[g.nguon];if(!N)return '';if(!g.cau&&g.nguon==='giam'&&tenNguonSo())return 'nguồn '+lower1(tenNguonSo());return (g.cau||N.cau).replace(/\{dv\}/g,o.dv||'đơn vị').replace('{so}',o.giam.so||'   ').replace('{ngay}',o.giam.ngay||'   /   /2026').replace('{khoan}',o.giam.khoan||'khoản   Điều 1')};
 const tenDvTep=cai=>{const d=S.Ds[0]||{},o=S.o||{},dv=/Tỉnh ủy/.test(o.dv)?'VPTU':khongDau(String(o.dv||'').replace(/^Ủy ban nhân dân\s+/i,'')||'don vi'),so=d.so||'';
   if(o.loaiDv==='cd')return (cai==='q'?'Du thao CV UBND '+dv+' '+so+' can doi':'CKS_CV STC '+dv+' '+so+' can doi')+'.docx';
   return (cai==='q'?'Du thao QD bo sung '+dv+' '+so:'CKS_TTr STC '+dv+' '+so+' bo sung')+'.docx'};
@@ -2441,10 +2446,15 @@ function ndvTuGhi(){if(S.kind==='vptu')return ndvTuGhiTb();if(S.kind!=='tdv'||!S
 async function veNdv(){const B=$('#ndvBody');if(!laQT()){B.innerHTML='';return}
   if(!ND.d){B.innerHTML='<div class="card"><div class="mut">Đang tải nguồn đơn vị...</div></div>';
     try{const r=await api({a:'ndv'});if(!r||!r.ok)throw new Error((r&&r.msg)||'Không tải được.');ND.d=r.d||{};ND.d.nguon=ND.d.nguon||[];ND.d.dung=ND.d.dung||[]}
-    catch(e){B.innerHTML='<div class="msg bad">'+esc(e.message||e)+'</div>';return}}
+    catch(e){B.innerHTML='<div class="msg bad">'+esc(e.message||e)+'</div>';return}
+    if(ndvChuanHoa(ND.d))return ndvLuu('App đã chuyển câu tên nguồn sang ô Tên nguồn, ô đơn vị ghi lại tên đơn vị.')}
   veNdvTrang()}
 function ndvSo(n){const L=ND.d.dung.filter(x=>x.nguon===n.id),c=tt=>L.filter(x=>x.tt===tt).reduce((a,x)=>a+(+x.tien||0),0),qd=c('qd'),dang=c('dang'),giao=+n.tien||0;return {L,qd,dang,giao,con:giao-qd-dang}}
-const tenNdv=n=>(n.loai==='giam'?'Nguồn giảm chi':'Nguồn')+(n.khoan?', '+n.khoan:'')+' Quyết định số '+n.so+'/'+(n.kh||'QĐ-UBND')+(n.ngay?' ngày '+n.ngay:'');
+const qdNdv=n=>(n.khoan?upper1(n.khoan)+' ':'')+'Quyết định số '+n.so+'/'+(n.kh||'QĐ-UBND')+(n.ngay?' ngày '+n.ngay:'');
+/* Tên nguồn (H duyệt 30/12 D7): có ô Tên nguồn thì dùng nguyên văn; chưa có thì ghép như cũ */
+const tenNdv=n=>n.ten?upper1(n.ten):(n.loai==='giam'?'Nguồn giảm chi':'Nguồn')+(n.khoan?', '+n.khoan:'')+' Quyết định số '+n.so+'/'+(n.kh||'QĐ-UBND')+(n.ngay?' ngày '+n.ngay:'');
+/* Ô Đơn vị lỡ ghi câu tên nguồn: chuyển sang ô Tên nguồn, đơn vị lấy từ chữ "của ..." (mặc định Văn phòng Tỉnh ủy) */
+function ndvChuanHoa(D){let n0=0;(D.nguon||[]).forEach(n=>{const v=String(n.dv||'');if(n.ten||!(v.length>60||/dự toán|điều chỉnh|^nguồn/i.test(v)))return;const m=v.match(/của\s+(.+?)\s+(?:đã|theo|tại|được|năm)\s/);n.ten=v;n.dv=(m&&m[1])||'Văn phòng Tỉnh ủy';n0++});return n0}
 const tenNdvNgan=n=>n?'nguồn '+(n.loai==='giam'?'giảm chi ':'')+'QĐ '+n.so+' · '+n.dv:'';
 function ndvTt(x){if(x.tt==='qd')return '<span class="badge b-ok">Đã QĐ'+(x.soQd?' số '+esc(x.soQd):'')+'</span>';
   if(x.tt==='khong')return '<span class="badge">Không thực hiện</span> <button class="btn ghost sm" data-ndvtt="'+esc(x.id)+'|dang">Khôi phục</button>';
@@ -2453,7 +2463,7 @@ function veNdvTrang(){const B=$('#ndvBody'),D=ND.d,co=D.nguon.length>0,dis=co?''
   let h='<div class="card"><div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn" id="ndvThemN">+ Thêm nguồn</button><button class="btn ghost" id="ndvThemD"'+dis+'>+ Nhập số đã sử dụng</button><button class="btn ghost" id="ndvQuet"'+dis+'>Quét văn bản đã xuất</button><button class="btn ghost" id="ndvExcel"'+dis+'>Xuất Excel</button></div><div id="ndvForm"></div></div>';
   if(!co)h+='<div class="card"><div class="empty">Chưa có nguồn nào. Bấm "Thêm nguồn" để nhập nguồn (như Quyết định 21798 của Văn phòng Tỉnh ủy).</div></div>';
   D.nguon.forEach(n=>{const s=ndvSo(n),pc=v=>s.giao>0?Math.max(0,Math.min(100,v/s.giao*100)):0;
-    h+='<div class="card"><div class="ndvDau"><div><small>'+esc(n.dv)+'</small><b>'+esc(tenNdv(n))+'</b>'+(n.ghi?'<small>'+esc(n.ghi)+'</small>':'')+'</div><div class="ndvGiao"><small>Được giao</small><b>'+fmt(s.giao)+'</b><button class="btn ghost sm" data-ndvsn="'+esc(n.id)+'">Sửa</button> <button class="btn ghost sm" data-ndvxn="'+esc(n.id)+'">Xoá</button></div></div>'+
+    h+='<div class="card"><div class="ndvDau"><div><small>'+esc(n.dv)+'</small><b>'+esc(tenNdv(n))+'</b>'+(n.ten?'<small>'+esc(qdNdv(n))+'</small>':'')+(n.ghi?'<small>'+esc(n.ghi)+'</small>':'')+'</div><div class="ndvGiao"><small>Được giao</small><b>'+fmt(s.giao)+'</b><button class="btn ghost sm" data-ndvsn="'+esc(n.id)+'">Sửa</button> <button class="btn ghost sm" data-ndvxn="'+esc(n.id)+'">Xoá</button></div></div>'+
       '<div class="ndvBar" role="img" aria-label="Đã quyết định '+fmt(s.qd)+', đang trình '+fmt(s.dang)+', còn lại '+fmt(s.con)+'"><i style="width:'+pc(s.qd)+'%;background:#1f7a4d"></i><i style="width:'+pc(s.dang)+'%;background:#e3a008"></i></div>'+
       '<div class="ndvLeg"><span><b style="color:#1f7a4d">Đã quyết định</b> '+fmt(s.qd)+'</span><span><b style="color:#9a6b00">Đang trình</b> '+fmt(s.dang)+'</span><span'+(s.con<0?' class="am"':'')+'><b>Còn lại</b> '+fmt(s.con)+(s.con<0?' (vượt)':'')+'</span></div>'+
       (s.L.length?'<div class="scroll"><table class="t"><thead><tr><th>Ngày</th><th>Văn bản</th><th>Nội dung</th><th class="num">Số tiền</th><th>Trạng thái</th><th>Ghi từ</th><th></th></tr></thead><tbody>'+
@@ -2472,13 +2482,14 @@ function veNdvTrang(){const B=$('#ndvBody'),D=ND.d,co=D.nguon.length>0,dis=co?''
 async function ndvLuu(msg){try{const r=await api({a:'ndvLuu',d:ND.d});if(!r||!r.ok)throw new Error((r&&r.msg)||'Chưa lưu được.');toast(msg||'Đã lưu.');S.ndvKq=null;veNdvTrang()}catch(e){toast(e.message||String(e))}}
 function ndvFormNguon(id){const n=id?ND.d.nguon.find(x=>x.id===id):{dv:'Văn phòng Tỉnh ủy',loai:'giam',so:'',kh:'QĐ-UBND',ngay:'',khoan:'khoản 1 Điều 1',tien:0,ghi:''};if(!n)return;
   $('#ndvForm').innerHTML='<div class="ndvF"><h3>'+(id?'Sửa nguồn':'Thêm nguồn')+'</h3>'+
-    '<div class="f3"><label class="f">Đơn vị<input id="nfDv" list="nfDvL" value="'+esc(n.dv)+'"><datalist id="nfDvL"><option>Văn phòng Tỉnh ủy</option></datalist></label><label class="f">Loại nguồn<select id="nfLoai"><option value="giam"'+(n.loai==='giam'?' selected':'')+'>Giảm chi</option><option value="khac"'+(n.loai!=='giam'?' selected':'')+'>Nguồn khác</option></select></label><label class="f">Số tiền được giao (đồng)<input id="nfTien" class="so" value="'+(n.tien?fmt(n.tien):'')+'"></label></div>'+
+    '<label class="f">Tên nguồn <span class="mut">(ghi nguyên văn vào Tờ trình, QĐ)</span><textarea id="nfTen" rows="2" placeholder="Ví dụ: điều chỉnh giảm dự toán chi ngân sách nhà nước năm 2026 của Văn phòng Tỉnh ủy đã được UBND tỉnh giao đầu năm 2026 tại Quyết định số 9999/QĐ-UBND ngày 09/12/2025">'+esc(n.ten||'')+'</textarea></label>'+
+    '<div class="f3"><label class="f">Đơn vị sử dụng nguồn<input id="nfDv" list="nfDvL" value="'+esc(n.dv)+'"><datalist id="nfDvL"><option>Văn phòng Tỉnh ủy</option></datalist></label><label class="f">Loại nguồn<select id="nfLoai"><option value="giam"'+(n.loai==='giam'?' selected':'')+'>Giảm chi</option><option value="khac"'+(n.loai!=='giam'?' selected':'')+'>Nguồn khác</option></select></label><label class="f">Số tiền được giao (đồng)<input id="nfTien" class="so" value="'+(n.tien?fmt(n.tien):'')+'"></label></div>'+
     '<div class="f3"><label class="f">Văn bản giao nguồn: Quyết định số<input id="nfSo" value="'+esc(n.so)+'" placeholder="21798"></label><label class="f">Ký hiệu<input id="nfKh" value="'+esc(n.kh||'QĐ-UBND')+'"></label><label class="f">Ngày<input id="nfNgay" value="'+esc(n.ngay)+'" placeholder="17/11/2026"></label></div>'+
     '<div class="f3"><label class="f">Khoản, điểm<input id="nfKhoan" value="'+esc(n.khoan||'')+'"></label><label class="f" style="grid-column:span 2">Ghi chú<input id="nfGhi" value="'+esc(n.ghi||'')+'"></label></div>'+
     '<div class="row" style="gap:8px;margin-top:8px"><button class="btn" id="nfLuu">Lưu nguồn</button><button class="btn ghost" id="nfHuy">Thôi</button></div></div>';
-  $('#nfHuy').onclick=()=>{$('#ndvForm').innerHTML=''};$('#nfDv').focus();
-  $('#nfLuu').onclick=()=>{const v={dv:$('#nfDv').value.trim(),loai:$('#nfLoai').value,so:$('#nfSo').value.trim(),kh:$('#nfKh').value.trim()||'QĐ-UBND',ngay:$('#nfNgay').value.trim(),khoan:$('#nfKhoan').value.trim(),tien:soTienT($('#nfTien').value),ghi:$('#nfGhi').value.trim()};
-    if(!v.dv||!v.so)return toast('Ghi đơn vị và số quyết định giao nguồn.');if(!(v.tien>0))return toast('Ghi số tiền được giao.');
+  $('#nfHuy').onclick=()=>{$('#ndvForm').innerHTML=''};$('#nfTen').focus();
+  $('#nfLuu').onclick=()=>{const v={ten:$('#nfTen').value.trim().replace(/\s+/g,' '),dv:$('#nfDv').value.trim(),loai:$('#nfLoai').value,so:$('#nfSo').value.trim(),kh:$('#nfKh').value.trim()||'QĐ-UBND',ngay:$('#nfNgay').value.trim(),khoan:$('#nfKhoan').value.trim(),tien:soTienT($('#nfTien').value),ghi:$('#nfGhi').value.trim()};
+    if(!v.dv||!v.so)return toast('Ghi đơn vị sử dụng nguồn và số quyết định giao nguồn.');if(v.dv.length>60||/dự toán|điều chỉnh/i.test(v.dv))return toast('Ô Đơn vị sử dụng nguồn chỉ ghi tên đơn vị (ví dụ Văn phòng Tỉnh ủy). Câu tên nguồn ghi ở ô Tên nguồn.');if(!(v.tien>0))return toast('Ghi số tiền được giao.');
     if(ND.d.nguon.some(x=>x.id!==id&&x.dv===v.dv&&String(x.so)===v.so))return toast('Nguồn này đã có.');
     if(id)Object.assign(n,v);else ND.d.nguon.push(Object.assign({id:'n'+Date.now()},v));ndvLuu()}}
 function ndvFormDung(id,dat){const goc=id?ND.d.dung.find(y=>y.id===id):null;if(id&&!goc)return;const x=goc?Object.assign({},goc,dat||{}):{nguon:(ND.d.nguon[0]||{}).id,tt:'qd',vb:'',ngay:'',tien:0,nd:'',soQd:''};
@@ -2495,6 +2506,14 @@ async function ndvQuet(){const F=$('#ndvForm'),D=ND.d;F.innerHTML='<div class="n
   const C=[],timN=x=>D.nguon.find(y=>y.dv===x.dv&&String(y.so)===String(x.so));
   ds.forEach(rec=>(rec.ndv||[]).forEach(x=>{const n=timN(x);if(!n||D.dung.some(u=>u.hs&&u.hs===rec.hs&&u.nguon===n.id))return;
     const trung=D.dung.find(u=>u.nguon===n.id&&(+u.tien||0)===x.tien&&u.tu!=='app');C.push({k:'moi',n,rec,x,trung,on:!trung})}));
+  /* Bản đã xuất trước khi có sổ nguồn (H 30/12 D7, như CV 2470, QĐ 25275): tính lại từ bản nháp đã xuất, gợi ý để bạn bấm Đưa vào */
+  const daCo=hs=>D.dung.some(u=>u.hs===hs||u.hsQd===hs)||C.some(c=>c.rec&&c.rec.hs===hs);
+  dsNhap().filter(r=>r.xuat&&(r.kind==='vptu'||r.kind==='tdv')).forEach(r=>{const o=r.o||{},ten=r.ten||'';
+    if(r.kind==='vptu'){const R=/giảm[^.]*?Quyết định số (\d+)\/QĐ-UBND/;(r.Ds||[]).forEach(d=>{const ks=(d.khoan&&d.khoan.length?d.khoan.map(k=>({ten:k.ten,tien:k.tien,ng:k.nguonTen||''})):[{ten:d.muc_dich||lower1(d.trich_yeu||''),tien:d.so_tien,ng:d.nguon||d.nguonKp||''}]).filter(k=>R.test(k.ng)&&+k.tien>0);
+      ks.forEach((k,j)=>{const hs='qd:'+d.so+(j?'-'+j:''),x={dv:(o.dv||'').trim(),so:k.ng.match(R)[1],tien:+k.tien,nd:upper1(k.ten||''),tt:'qd',soQd:d.so},n=timN(x);if(!n||daCo(hs))return;
+        C.push({k:'moi',n,rec:{hs,ten:ten||('TB QĐ '+d.so),xuat:r.xuat,nguoi:r.chu||''},x,trung:D.dung.find(u=>u.nguon===n.id&&(+u.tien||0)===x.tien),on:!D.dung.find(u=>u.nguon===n.id&&(+u.tien||0)===x.tien),cu:true})})})}
+    else{const d=(r.Ds||[])[0];if(!d)return;ndvDs(o).forEach(x=>{const hs=hsDv(d,o),n=timN(x);if(!n||daCo(hs))return;const tr=D.dung.find(u=>u.nguon===n.id&&(+u.tien||0)===x.tien);
+      C.push({k:'moi',n,rec:{hs,ten:ten||'Tờ trình '+o.dv,xuat:r.xuat,nguoi:r.chu||''},x,trung:tr,on:!tr,cu:true})})}});
   D.dung.filter(u=>u.tt==='dang').forEach(u=>{const n=D.nguon.find(y=>y.id===u.nguon);if(!n)return;
     const tb=ds.find(rec=>rec.kind==='vptu'&&(rec.xuat||0)>=(u.luc||0)&&(+rec.tien||0)===(+u.tien||0)&&(rec.rows||[]).some(r=>(r.dv||'')===n.dv));
     if(tb)C.push({k:'qd',n,u,rec:tb,soQd:((tb.qd||[])[0]||{}).so||'',on:true})});
@@ -2502,10 +2521,10 @@ async function ndvQuet(){const F=$('#ndvForm'),D=ND.d;F.innerHTML='<div class="n
   if(!C.length){F.innerHTML='<div class="ndvF"><div class="msg ok" style="margin:0">Không có văn bản nào cần đưa vào. Các văn bản đã xuất có nguồn đơn vị đều đã nối.</div><div class="row" style="margin-top:8px"><button class="btn ghost" id="nqDong">Đóng</button></div></div>';$('#nqDong').onclick=()=>{F.innerHTML=''};return}
   F.innerHTML='<div class="ndvF"><h3>Văn bản đã xuất có dùng nguồn đơn vị</h3><div class="scroll"><table class="t"><thead><tr><th></th><th>Văn bản đã xuất (Hồ sơ)</th><th>Nguồn</th><th class="num">Số tiền</th><th>App gợi ý</th></tr></thead><tbody>'+
     C.map((c,i)=>'<tr><td><input type="checkbox" data-nq="'+i+'"'+(c.on?' checked':'')+' aria-label="Đưa vào"></td><td>'+esc(c.rec.ten||'')+'<div class="mut">xuất '+esc(ngayVn(c.rec.xuat))+'</div></td><td>'+esc(tenNdvNgan(c.n))+'</td><td class="num">'+fmt(c.k==='moi'?c.x.tien:+c.u.tien||0)+'</td><td>'+
-      (c.k==='moi'?(c.trung?'<span class="badge b-warn">Trùng dòng bạn nhập tay ('+esc(c.trung.vb||c.trung.nd||'')+'), nên bỏ qua</span>':'<span class="badge">Thêm dòng đang trình</span>'):'<span class="badge b-ok">Đã có QĐ số '+esc(c.soQd)+': đổi dòng đang trình sang đã QĐ</span>')+'</td></tr>').join('')+
+      (c.k==='moi'?(c.trung?'<span class="badge b-warn">Trùng dòng bạn nhập tay ('+esc(c.trung.vb||c.trung.nd||'')+'), nên bỏ qua</span>':(c.x.tt==='qd'?'<span class="badge b-ok">Thêm dòng đã QĐ số '+esc(c.x.soQd)+'</span>':'<span class="badge">Thêm dòng đang trình</span>')+(c.cu?' <span class="mut">(tính lại từ bản đã xuất)</span>':'')):'<span class="badge b-ok">Đã có QĐ số '+esc(c.soQd)+': đổi dòng đang trình sang đã QĐ</span>')+'</td></tr>').join('')+
     '</tbody></table></div><div class="row" style="gap:8px;margin-top:8px"><button class="btn" id="nqDua">Đưa dòng đã tích vào nguồn</button><button class="btn ghost" id="nqDong">Đóng</button></div></div>';
   F.querySelectorAll('[data-nq]').forEach(el=>el.onchange=()=>{ND.quet[+el.dataset.nq].on=el.checked});$('#nqDong').onclick=()=>{F.innerHTML=''};
-  $('#nqDua').onclick=()=>{let n=0;ND.quet.filter(c=>c.on).forEach(c=>{n++;if(c.k==='moi')D.dung.push({id:'u'+Date.now()+'_'+n,nguon:c.n.id,ngay:ngayVn(c.rec.xuat),vb:c.rec.ten||'',nd:c.x.nd||'',tien:c.x.tien,tt:'dang',tu:'app',hs:c.rec.hs||'',ai:c.rec.nguoi||'',luc:c.rec.xuat||Date.now()});else{c.u.tt='qd';c.u.soQd=c.soQd}});
+  $('#nqDua').onclick=()=>{let n=0;ND.quet.filter(c=>c.on).forEach(c=>{n++;if(c.k==='moi')D.dung.push({id:'u'+Date.now()+'_'+n,nguon:c.n.id,ngay:ngayVn(c.rec.xuat),vb:c.rec.ten||'',nd:c.x.nd||'',tien:c.x.tien,tt:c.x.tt||'dang',soQd:c.x.soQd||undefined,tu:'app',hs:c.rec.hs||'',ai:c.rec.nguoi||'',luc:c.rec.xuat||Date.now()});else{c.u.tt='qd';c.u.soQd=c.soQd}});
     if(!n)return toast('Chưa tích dòng nào.');ndvLuu('Đã đưa '+n+' dòng vào nguồn.')}}
 async function ndvExcel(){const wb=new ExcelJS.Workbook(),ws=wb.addWorksheet('Nguon don vi');
   ws.addRow(['THEO DÕI NGUỒN ĐƠN VỊ']).font={bold:true,size:13};ws.addRow(['Xuất lúc '+new Date().toLocaleString('vi-VN')]).font={italic:true,size:10};
