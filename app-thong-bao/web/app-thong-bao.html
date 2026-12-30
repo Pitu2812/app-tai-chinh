@@ -833,6 +833,8 @@ async function wordVptu(T,o){const m=await moMau('mau-vptu.docx'),P=paras(m.doc)
   setText(tcParas(tcs(trs(t0)[0])[1])[3],'Tây Ninh, ngày          tháng  '+thangNd30(o.thang)+'  năm 2026');
   const vv=tcParas(tcs(trs(t0)[1])[0])[0];setText(vv,T.vv);KEY.set(vv,'vv');
   const kgc=tcParas(tcs(trs(t0)[1])[1]);kgc.slice(4).forEach((p,i)=>{if(i<T.kg.length){setText(p,T.kg[i]);KEY.set(p,'kg'+i)}else p.remove()});
+  /* H 30/12 (TB VPTU QĐ 25704): khối Kính gửi sát phần đầu, Căn cứ ngay sau: bỏ chiều cao cố định của hàng (mẫu cũ đặt cho 7 nơi nhận) và bớt một dòng trống trên "Kính gửi:" */
+  {const r1=trs(t0)[1];Array.from(r1.getElementsByTagNameNS(W,'trHeight')).forEach(h=>h.remove());if(kgc[0]&&!ptext(kgc[0]).trim()&&!ptext(kgc[1]||kgc[0]).trim())kgc[0].remove()}
   setText(P[1],T.cc);KEY.set(P[1],'cc');setText(P[2],T.tb);KEY.set(P[2],'tb');
   if(o.ma_dv&&o.ma_dv!=='1020442')replInPara(P[3],'1020442',o.ma_dv);
   setText(P[4],T.chu);KEY.set(P[4],'chu');
