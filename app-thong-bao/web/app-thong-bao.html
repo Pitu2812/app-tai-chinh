@@ -177,6 +177,7 @@ nav.danBai a:hover{background:var(--acs)}nav.danBai a.ed{border-left-color:var(-
 @keyframes fl{0%{background:#cfe3fa}100%{background:transparent}}
 @media (prefers-reduced-motion:reduce){.a4 .flash{animation:none}}
 /* thanh thao tác dưới */
+.actBar .btn[data-luc]{position:relative;margin-bottom:18px}.actBar .btn[data-luc]::after{content:attr(data-luc);position:absolute;left:50%;transform:translateX(-50%);top:calc(100% + 3px);font-size:12px;font-weight:500;color:var(--ok);white-space:nowrap}
 .actBar{position:sticky;bottom:0;z-index:4;background:rgba(255,255,255,.96);backdrop-filter:blur(4px);border-top:1px solid var(--ln);padding:10px 16px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 -16px -16px}
 .actBar .sp{flex:1}.actBar small{color:var(--mut);font-size:12px}
 .saved{font-size:13px;color:var(--ok)}
@@ -431,7 +432,7 @@ table.kKq [data-kmo]{white-space:nowrap}
   ol.steps{overflow-x:auto;scrollbar-width:none}ol.steps::-webkit-scrollbar{display:none}
   .actBar{padding:8px 10px;gap:6px;flex-wrap:nowrap;overflow-x:auto;margin:0 -10px}.actBar>*{flex:0 0 auto}.actBar .btn{padding:9px 12px;font-size:14px;white-space:nowrap}.actBar small,.actBar #savedMsg,.actBar .sp{display:none}
   #tdTh{overflow-x:auto}#tdTh table{min-width:560px}#tdTh th,#tdTh td{white-space:nowrap}#tdTh h3{flex-wrap:wrap}#tdTh h3 small{white-space:normal}
-  #btnCaHai{order:-3}#btnWord{order:-2}#btnExcel{order:-1}
+  #btnCheck{order:-4}#btnCaHai{order:-3}#btnWord{order:-2}#btnExcel{order:-1}
   table.so{min-width:1000px}
   .card{padding:12px}
   nav.menu button{font-size:14px;padding:8px 10px}
@@ -478,7 +479,7 @@ table.kKq [data-kmo]{white-space:nowrap}
   </div>
   </div>
   <div class="card hide" id="cTabmis"><h2>Phiếu trình phê duyệt TABMIS <span class="i" tabindex="0" data-tip="App ráp sẵn đoạn mã theo mẫu phiếu bạn gửi ngày 21/12/2026: mỗi nguồn tỉnh một dòng, dưới là các dòng của xã theo từng mã dự phòng (đoạn cuối chuỗi). Đoạn mã nguồn tỉnh cố định theo Danh mục; gặp nguồn chưa có mã thì app báo để bạn cung cấp.">i</span></h2><div id="tabmisBody"></div></div>
-  <div class="actBar hide" id="actBar"><span class="saved" id="savedMsg"></span><span class="sp"></span><button class="btn ghost hide" id="btnSave" title="Ctrl+S">Lưu nháp</button><button class="btn ghost hide" id="btnCheck" title="Ctrl+Enter">Kiểm tra</button><button class="btn ghost" id="btnReset">Bỏ các chỗ sửa tay</button><button class="btn ghost" id="btnDrive">Lưu vào Drive</button><button class="btn sec hide" id="btnExcel">Xuất phụ lục Excel</button><button class="btn" id="btnWord">Xuất Word</button><button class="btn hide" id="btnCaHai" style="font-size:16px;padding:9px 20px">Xuất thông báo + phiếu TABMIS</button></div>
+  <div class="actBar hide" id="actBar"><span class="saved" id="savedMsg"></span><span class="sp"></span><button class="btn ghost hide" id="btnSave" title="Ctrl+S">Lưu nháp</button><button class="btn ghost" id="btnReset">Bỏ các chỗ sửa tay</button><button class="btn ghost" id="btnDrive">Lưu vào Drive</button><button class="btn sec" id="btnCheck" title="Ctrl+Enter">Kiểm tra văn bản</button><button class="btn sec hide" id="btnExcel">Xuất phụ lục Excel</button><button class="btn" id="btnWord">Xuất Word</button><button class="btn hide" id="btnCaHai" style="font-size:16px;padding:9px 20px">Xuất thông báo + phiếu TABMIS</button></div>
 </section>
 
 <section id="t-kiem" class="hide">
@@ -1506,7 +1507,13 @@ function buocTt(){const cd=S.ttLoai==='cd'||(S.kind==='tdv'&&S.o&&S.o.loaiDv==='
 function veSteps(){const BUOC=S.loai==='tt'?buocTt():BUOC_TB,co=S.Ds.length>0,thieu=(S.thieu||[]).length,bad=S.kq&&S.kq.nBad;
   const xong=[!!S.loai,co,co&&!thieu,co&&!!S.m,co&&!!S.kq&&!bad&&!thieu,!!S.xuat];for(let i=1;i<xong.length;i++)xong[i]=xong[i]&&xong[i-1];let cur=xong.indexOf(false);
   $('#steps').innerHTML=BUOC.map((b,i)=>'<li class="'+(xong[i]?'done':i===cur?'cur':'')+(i===4&&co&&bad?' bad':'')+'"><button data-b="'+i+'"><span class="n">'+(xong[i]?'<svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>':i+1)+'</span><span class="lb"><b>'+b[0]+'</b><small>'+(i===4&&co&&bad?'Có chỗ cần xem lại':xong[i]?'Đã xong':i===cur?'Đang làm':b[2])+'</small></span></button></li>').join('');
-  $('#actBar').classList.toggle('hide',!co)}
+  $('#actBar').classList.toggle('hide',!co);veGioXuat()}
+/* H 31/12: giữ nút Kiểm tra văn bản cạnh nút xuất; đã xuất thì hiện giờ xuất ngay dưới nút đã bấm */
+function veGioXuat(){const ids=['btnCaHai','btnWord','btnExcel'];ids.forEach(i=>{const b=$('#'+i);if(b)b.removeAttribute('data-luc')});if(!S.xuat)return;
+  let id=S.nutXuat;if(!id||!$('#'+id)||$('#'+id).classList.contains('hide'))id=ids.find(i=>$('#'+i)&&!$('#'+i).classList.contains('hide'));if(!id)return;
+  const d=new Date(S.xuat),hm=d.toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'}),hom=d.toDateString()===new Date().toDateString();
+  $('#'+id).setAttribute('data-luc','✓ Đã xuất lúc '+hm+(hom?'':' ngày '+d.toLocaleDateString('vi-VN',{day:'2-digit',month:'2-digit'})))}
+['btnCaHai','btnWord','btnExcel'].forEach(i=>{const b=$('#'+i);if(b)b.addEventListener('click',()=>{S.nutXuat=i},true)});
 $('#steps').addEventListener('click',e=>{const b=e.target.closest('button[data-b]');if(!b)return;const el=$((S.loai==='tt'?buocTt():BUOC_TB)[+b.dataset.b][1]);if(el&&!el.classList.contains('hide')&&el.offsetParent){el.scrollIntoView({block:'start',behavior:'smooth'});if(+b.dataset.b===4)moKiem()}});
 function danBai(){const nav=$('#danBai'),els=Array.from(document.querySelectorAll('#a4 [data-k],#a4b [data-k]')).filter(e=>e.offsetParent&&!/^kh(ten|chuong|nganh|nguon|tien)\d/.test(e.dataset.k));
   nav.innerHTML='<b>Dàn bài ('+els.length+' đoạn sửa được)</b>'+els.map((el,i)=>{const t=el.innerText.replace(/\s+/g,' ').trim();return '<a href="#" data-i="'+i+'" class="'+(el.classList.contains('edited')?'ed':'')+'" title="'+esc(t.slice(0,160))+'">'+esc(t.slice(0,40)||'(trống)')+'</a>'}).join('');
