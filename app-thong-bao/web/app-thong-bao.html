@@ -1699,10 +1699,10 @@ function veDanhMuc(){document.querySelectorAll('#dmTabs button').forEach(b=>b.cl
   B.innerHTML='<p style="margin:0 0 10px;font-size:14px;color:var(--mut)">Đoạn mã nguồn ngân sách tỉnh dùng cho phiếu trình TABMIS, lấy từ mẫu phiếu bạn gửi ngày 21/12/2026. App nhận nguồn theo từ khóa trong câu nguồn của quyết định. Gặp nguồn chưa có ở đây, app báo để bạn cung cấp đoạn mã.</p>'+
     '<div class="scroll"><table class="t"><thead><tr><th>Tên nguồn</th><th>Từ khóa nhận nguồn</th><th>Đoạn mã</th><th></th></tr></thead><tbody>'+
     S.dmNguon.map((e,i)=>'<tr><td><input data-ngi="'+i+'" data-f="ten" value="'+esc(e.ten)+'"'+dis+'></td><td><input data-ngi="'+i+'" data-f="tu_khoa" value="'+esc(e.tu_khoa||'')+'"'+dis+'></td><td><input data-ngi="'+i+'" data-f="chuoi" value="'+esc(e.chuoi||'')+'" style="font-family:Consolas,monospace;min-width:330px"'+dis+'></td><td>'+(qt?'<button class="btn ghost" data-ngx="'+i+'" style="padding:2px 10px">Xoá</button>':'')+'</td></tr>').join('')+'</tbody></table></div>'+
-    (qt?'<button class="btn sec" id="ngThem" style="margin-top:8px">Thêm nguồn</button>':'');
+    (qt?'<button class="btn sec" id="dmNgThem" style="margin-top:8px">Thêm nguồn</button>':'');
   B.querySelectorAll('[data-ngi]').forEach(inp=>inp.onchange=()=>{const v=inp.value.trim();if(inp.dataset.f==='chuoi'&&v&&!/^\d+(\.\d+){11}$/.test(v)){toast('Đoạn mã cần đủ 12 đoạn số, cách nhau dấu chấm.');return}S.dmNguon[+inp.dataset.ngi][inp.dataset.f]=v;luuDm('nguon')});
   B.querySelectorAll('[data-ngx]').forEach(b=>b.onclick=()=>{if(!b.dataset.ok){b.dataset.ok=1;b.textContent='Bấm lần nữa';return}S.dmNguon.splice(+b.dataset.ngx,1);luuDm('nguon');veDanhMuc()});
-  if($('#ngThem'))$('#ngThem').onclick=()=>{S.dmNguon.push({ten:'',tu_khoa:'',chuoi:''});veDanhMuc()}}
+  if($('#dmNgThem'))$('#dmNgThem').onclick=()=>{S.dmNguon.push({ten:'',tu_khoa:'',chuoi:''});veDanhMuc()}}
 
 /* ----- phiếu trình phê duyệt TABMIS (thông báo bổ sung có mục tiêu 1 xã) ----- */
 function timNguon(t){const s=chuanQt(t||'');let best=null,bi=1e9;(S.dmNguon||NGUON_MAC_DINH).forEach(e=>{if(!e.tu_khoa||!e.chuoi)return;const i=s.indexOf(chuanQt(e.tu_khoa));if(i>=0&&i<bi){bi=i;best=e}});return best}
